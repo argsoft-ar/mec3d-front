@@ -1,38 +1,55 @@
 import type {
   ApiResponse,
   ArchivoPreviewResponse,
+  DesignerResumen,
   PreviewPublicoResponse,
   PaginatedResponse,
   Product,
+  ProductListParams,
+  MisDisenosParams,
   CreateProductPayload,
   PartialUpdateProductPayload,
 } from "../interfaces";
 import { request } from "./http.client";
 import { apiPath } from "../utils/api-path.util";
+import { buildQueryString } from "../utils/query.util";
 
 export const productService = {
-  getAll: (params?: {
-    page?: number;
-    limit?: number;
-    categoria?: string;
-  }) => {
-    const query = params
-      ? `?${new URLSearchParams(
-          Object.entries(params).reduce(
-            (acc, [k, v]) =>
-              v !== undefined ? { ...acc, [k]: String(v) } : acc,
-            {},
-          ),
-        ).toString()}`
-      : "";
-    return request<PaginatedResponse<Product>>(`/productos${query}`);
-  },
+  /** Catálogo público paginado y filtrado en servidor. */
+  getAll: (params: ProductListParams = {}, signal?: AbortSignal) =>
+    request<PaginatedResponse<Product>>(
+      `/productos${buildQueryString({ ...params })}`,
+      { signal },
+    ),
 
   /** Lanza HttpError 404 si no existe o fue eliminado, y 400 si el id no es UUID. */
   getById: (id: string) =>
     request<Product>(apiPath`/productos/${id}`),
 
-  getMine: () => request<Product[]>("/productos/mis-disenos"),
+  /** Diseños del usuario autenticado (incluye archivoUrl), paginados. */
+  getMine: (params: MisDisenosParams = {}, signal?: AbortSignal) =>
+    request<PaginatedResponse<Product>>(
+      `/productos/mis-disenos${buildQueryString({ ...params })}`,
+      { signal },
+    ),
+
+  /** Un diseño propio (incluye archivoUrl). 404 si no existe o no es del usuario. */
+  getMineById: (id: string, signal?: AbortSignal) =>
+    request<Product>(apiPath`/productos/mis-disenos/${id}`, { signal }),
+
+  /** Resumen público del diseñador (stats agregadas en servidor). 404 si no existe. */
+  getResumenDisenador: (disenadorId: string, signal?: AbortSignal) =>
+    request<DesignerResumen>(
+      apiPath`/productos/disenadores/${disenadorId}/resumen`,
+      { signal },
+    ),
+
+  /** Igual que getResumenDisenador pero por nombre de usuario (case-insensitive). */
+  getResumenDisenadorPorNombre: (nombre: string, signal?: AbortSignal) =>
+    request<DesignerResumen>(
+      apiPath`/productos/disenadores/por-nombre/${nombre}/resumen`,
+      { signal },
+    ),
 
   /** URL firmada (vida corta) para el visor 3D; requiere acceso al archivo. */
   getArchivoPreview: (id: string) =>

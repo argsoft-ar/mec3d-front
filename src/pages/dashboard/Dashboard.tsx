@@ -19,9 +19,15 @@ import type {
   TableAction,
   FilterableField,
 } from "../../components/DataTable/DataTable.types";
-import type { Product, PerfilCompleto, RolUsuario } from "../../interfaces";
+import type {
+  PageFetcher,
+  Product,
+  PerfilCompleto,
+  RolUsuario,
+} from "../../interfaces";
 import { productService } from "../../services/product.service";
 import { usuarioService } from "../../services/usuario.service";
+import { useInfiniteList } from "../../hooks/useInfiniteList";
 import FabricanteSection from "../../components/FabricanteSection/FabricanteSection";
 import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
@@ -87,6 +93,12 @@ const PRODUCT_FILTERABLE_FIELDS: FilterableField<Product>[] = [
   { key: "tecnologia", label: "Tecnología", options: ["Impresión 3D", "CNC"] },
 ];
 
+const MIS_DISENOS_PAGE_SIZE = 24;
+
+/** Estable a nivel módulo: no depende de estado del componente. */
+const fetchMisDisenos: PageFetcher<Product> = (page, limit, signal) =>
+  productService.getMine({ page, limit }, signal);
+
 function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -107,8 +119,21 @@ function Dashboard() {
       userEmail.split("@")[0].slice(1)
     : "Usuario";
   const [profile, setProfile] = useState<PerfilCompleto | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const {
+    items: products,
+    total: totalProducts,
+    loading: loadingProducts,
+    hasMore: hasMoreProducts,
+    error: productsError,
+    retry: retryProducts,
+    removeItem: removeProduct,
+    sentinelRef: productsSentinelRef,
+  } = useInfiniteList<Product>({
+    fetcher: fetchMisDisenos,
+    limit: MIS_DISENOS_PAGE_SIZE,
+    resetKey: "mis-disenos",
+    errorMessage: "No se pudieron cargar tus diseños",
+  });
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const esFabricante = (profile?.rolPrincipal ?? sessionRol) === "fabricante";
@@ -124,14 +149,7 @@ function Dashboard() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    productService
-      .getMine()
-      .then((data) => setProducts(data))
-      .catch(() => setProducts([]))
-      .finally(() => setLoadingProducts(false));
-  }, []);
-
+  // Rating y reseñas se calculan sobre los diseños ya cargados (el backend no expone agregados).
   const totalReviews = products.reduce((sum, p) => sum + p.reviewCount, 0);
   const avgRating =
     products.length > 0
@@ -145,11 +163,10 @@ function Dashboard() {
     if (!deleteTarget) return;
     setDeleting(true);
     const { id, title } = deleteTarget;
-    const removeDeleted = (prev: Product[]) => prev.filter((p) => p.id !== id);
     productService
       .remove(id)
       .then(() => {
-        setProducts(removeDeleted);
+        removeProduct(id);
         addToast(`"${title}" eliminado correctamente`, "success");
         setDeleteTarget(null);
       })
@@ -283,7 +300,7 @@ function Dashboard() {
             title="Mis Diseños"
             variant="default"
           >
-            <div className="dashboard__stat-value">{products.length}</div>
+            <div className="dashboard__stat-value">{totalProducts}</div>
             <p className="dashboard__stat-label">diseños publicados</p>
           </Card>
           <Card
@@ -324,15 +341,32 @@ function Dashboard() {
           {loadingProducts ? (
             <PageLoader label="Cargando diseños..." />
           ) : (
-            <DataTable<Product>
-              columns={PRODUCT_COLUMNS}
-              rows={products}
-              actions={productActions}
-              emptyMessage="No tenés diseños publicados aún"
-              searchable
-              pagination
-              filterableFields={PRODUCT_FILTERABLE_FIELDS}
-            />
+            <>
+              {/* Scroll infinito: la tabla muestra todo lo cargado (búsqueda/orden sobre eso). */}
+              <DataTable<Product>
+                columns={PRODUCT_COLUMNS}
+                rows={products}
+                actions={productActions}
+                emptyMessage={productsError ?? "No tenés diseños publicados aún"}
+                searchable
+                filterableFields={PRODUCT_FILTERABLE_FIELDS}
+              />
+              {hasMoreProducts && (
+                <PageLoader
+                  ref={productsSentinelRef}
+                  label="Cargando más diseños..."
+                />
+              )}
+              {productsError && (
+                <Button
+                  title="Reintentar"
+                  variant="outline"
+                  size="sm"
+                  className="dashboard__designs-retry"
+                  onClick={retryProducts}
+                />
+              )}
+            </>
           )}
         </section>
 
