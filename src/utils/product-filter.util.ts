@@ -62,7 +62,7 @@ export function buildProductListParams(
 export function productListParamsKey(params: ProductListParams): string {
   return JSON.stringify(
     Object.keys(params)
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((k) => [k, params[k as keyof ProductListParams]]),
   );
 }
