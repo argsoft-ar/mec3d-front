@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, RotateCw } from "lucide-react";
 import Layout from "../../components/Layout/Layout";
 import Header from "../../components/Header/Header";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
+import Button from "../../components/Button/Button";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import ProductCardSkeleton from "../../components/ProductCard/ProductCardSkeleton";
 import FilterPanel from "../../components/Filter/FilterPanel";
@@ -13,86 +14,66 @@ import {
 } from "../../components/Filter/FilterPanel.types";
 import type { BreadcrumbItem } from "../../components/Breadcrumb/Breadcrumb";
 import { productService } from "../../services/product.service";
-import type { Product } from "../../interfaces/product.interface";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { useInfiniteList } from "../../hooks/useInfiniteList";
+import {
+  buildProductListParams,
+  productListParamsKey,
+} from "../../utils/product-filter.util";
+import type { PageFetcher, Product } from "../../interfaces";
 import "./ProductsPage.css";
 
+const PAGE_SIZE = 12;
 const SKELETON_COUNT = 8;
-
-function applyFilters(products: Product[], filters: FilterState): Product[] {
-  let result = [...products];
-
-  if (filters.search.trim()) {
-    const q = filters.search.trim().toLowerCase();
-    result = result.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q),
-    );
-  }
-
-  if (filters.priceMin !== "") {
-    const min = Number.parseFloat(filters.priceMin);
-    if (!Number.isNaN(min)) result = result.filter((p) => p.price >= min);
-  }
-
-  if (filters.priceMax !== "") {
-    const max = Number.parseFloat(filters.priceMax);
-    if (!Number.isNaN(max)) result = result.filter((p) => p.price <= max);
-  }
-
-  if (filters.rating > 0) {
-    result = result.filter((p) => p.rating >= filters.rating);
-  }
-
-  switch (filters.sortBy) {
-    case "price_asc":
-      result.sort((a, b) => a.price - b.price);
-      break;
-    case "price_desc":
-      result.sort((a, b) => b.price - a.price);
-      break;
-    case "rating":
-      result.sort((a, b) => b.rating - a.rating);
-      break;
-    case "downloads":
-      result.sort((a, b) => b.downloads - a.downloads);
-      break;
-    default:
-      break;
-  }
-
-  return result;
-}
+const SKELETON_MORE_COUNT = 4;
+const SEARCH_DEBOUNCE_MS = 300;
 
 function ProductsPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const category = searchParams.get("category") ?? "";
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<FilterState>({
     ...DEFAULT_FILTER_STATE,
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  useEffect(() => {
-    const fetchProducts = () => {
-      setLoading(true);
-      const params: { categoria?: string } = {};
-      if (category) params.categoria = category;
-      productService
-        .getAll(params)
-        .then((res) => setProducts(res.data))
-        .catch(() => setProducts([]))
-        .finally(() => setLoading(false));
-    };
-    fetchProducts();
-  }, [category]);
+  // Los campos de texto se debouncean; rating y orden se aplican al instante.
+  const search = useDebouncedValue(filters.search, SEARCH_DEBOUNCE_MS);
+  const priceMin = useDebouncedValue(filters.priceMin, SEARCH_DEBOUNCE_MS);
+  const priceMax = useDebouncedValue(filters.priceMax, SEARCH_DEBOUNCE_MS);
+  const { rating, sortBy } = filters;
 
-  const filtered = useMemo(() => {
-    return applyFilters(products, filters);
-  }, [products, filters]);
+  const params = useMemo(
+    () =>
+      buildProductListParams(
+        { search, priceMin, priceMax, rating, sortBy },
+        category,
+      ),
+    [search, priceMin, priceMax, rating, sortBy, category],
+  );
+
+  const fetcher = useCallback<PageFetcher<Product>>(
+    (page, limit, signal) =>
+      productService.getAll({ ...params, page, limit }, signal),
+    [params],
+  );
+
+  const {
+    items: products,
+    total,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    retry,
+    sentinelRef,
+  } = useInfiniteList<Product>({
+    fetcher,
+    limit: PAGE_SIZE,
+    resetKey: productListParamsKey(params),
+    errorMessage: "No se pudieron cargar los productos",
+  });
 
   const breadcrumbItems: BreadcrumbItem[] = category
     ? [
@@ -102,45 +83,71 @@ function ProductsPage() {
       ]
     : [{ label: "Inicio", path: "/" }, { label: "Explorar" }];
 
+  const retryButton = (
+    <Button
+      title="Reintentar"
+      variant="outline"
+      size="sm"
+      className="products-page__retry"
+      icon={<RotateCw size={16} strokeWidth={1.5} />}
+      onClick={retry}
+    />
+  );
+
   const renderProducts = () => {
     if (loading) {
       return (
         <div className="products-page__grid">
-          {Array.from({ length: SKELETON_COUNT }, (_, i) => (
-            <ProductCardSkeleton key={i} />
-          ))}
+          <ProductCardSkeleton count={SKELETON_COUNT} />
         </div>
       );
     }
-    if (filtered.length === 0) {
+    if (products.length === 0) {
       return (
         <div className="products-page__empty">
           <p className="products-page__empty-title">
-            No se encontraron productos
+            {error ?? "No se encontraron productos"}
           </p>
           <p className="products-page__empty-subtitle">
-            Intentá ajustar los filtros o buscar otro término.
+            {error
+              ? "Esperá unos segundos e intentá de nuevo."
+              : "Intentá ajustar los filtros o buscar otro término."}
           </p>
+          {error && retryButton}
         </div>
       );
     }
     return (
-      <div className="products-page__grid">
-        {filtered.map((product) => (
-          <ProductCard
-            key={product.id}
-            imageUrl={product.imageUrl}
-            title={product.title}
-            description={product.description}
-            rating={product.rating}
-            downloads={product.downloads}
-            price={product.price}
-            tecnologia={product.tecnologia}
-            materiales={product.materiales}
-            onClick={() => navigate(`/product/${product.id}`)}
-          />
-        ))}
-      </div>
+      <>
+        <div className="products-page__grid">
+          {products.map((product) => (
+            <ProductCard
+              key={product.id}
+              imageUrl={product.imageUrl}
+              title={product.title}
+              description={product.description}
+              rating={product.rating}
+              downloads={product.downloads}
+              price={product.price}
+              tecnologia={product.tecnologia}
+              materiales={product.materiales}
+              onClick={() => navigate(`/product/${product.id}`)}
+            />
+          ))}
+          {hasMore && (
+            <ProductCardSkeleton
+              ref={sentinelRef}
+              count={loadingMore ? SKELETON_MORE_COUNT : 1}
+            />
+          )}
+        </div>
+        {error && (
+          <div className="products-page__load-error" role="alert">
+            <p className="products-page__load-error-text">{error}</p>
+            {retryButton}
+          </div>
+        )}
+      </>
     );
   };
 
@@ -182,10 +189,9 @@ function ProductsPage() {
               Filtros
             </button>
 
-            {!loading && (
+            {!loading && !(error && products.length === 0) && (
               <p className="products-page__count">
-                {filtered.length}{" "}
-                {filtered.length === 1 ? "resultado" : "resultados"}
+                {total} {total === 1 ? "resultado" : "resultados"}
               </p>
             )}
           </div>

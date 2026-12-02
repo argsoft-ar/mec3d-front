@@ -6,6 +6,7 @@ import {
   CreditCard,
   KeyRound,
   ShieldAlert,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import Button from "../Button/Button";
@@ -13,6 +14,7 @@ import MaterialTag from "../MaterialTag/MaterialTag";
 import { formatPrice, parseFormatTags } from "../../utils/format.util";
 import {
   AVISO_EN_DISPUTA,
+  compraFinalizada,
   compraPagada,
   estadoCompraVisual,
 } from "../../utils/estado.util";
@@ -31,11 +33,13 @@ const PurchaseCard = ({
   downloading = false,
   paying = false,
   cancelando = false,
+  eliminando = false,
   onDownload,
   onPagar,
   onSolicitarFabricacion,
   onFabricar,
   onCancelar,
+  onEliminar,
   onConfirmarEntrega,
   onGenerarCodigo,
   onAbrirDisputa,
@@ -52,6 +56,13 @@ const PurchaseCard = ({
     deliveryStage !== "confirmada" &&
     deliveryStage !== "completado" &&
     deliveryStage !== "en_disputa";
+  // Reembolsada/cancelada: sin acciones posibles; solo se puede ocultar si no hay fabricación en curso.
+  const finalizada = compraFinalizada(estadoCompra);
+  const fabricacionActiva =
+    tratoCerrado ||
+    deliveryStage === "confirmada" ||
+    deliveryStage === "en_disputa";
+  const puedeEliminar = finalizada && !fabricacionActiva;
 
   return (
     <article className={`purchase-card ${className}`.trim()}>
@@ -82,7 +93,7 @@ const PurchaseCard = ({
           </span>
         </div>
         <div className="purchase-card__footer">
-          {tipo === "descarga" && (
+          {tipo === "descarga" && !finalizada && (
             <Button
               title="Descargar"
               variant="primary"
@@ -130,6 +141,15 @@ const PurchaseCard = ({
               loading={cancelando}
               disabled={paying}
               onClick={onCancelar}
+            />
+          )}
+          {puedeEliminar && onEliminar && (
+            <Button
+              title="Eliminar"
+              variant="danger"
+              icon={<Trash2 size={16} strokeWidth={2} />}
+              loading={eliminando}
+              onClick={onEliminar}
             />
           )}
           {deliveryStage === "completado" && (

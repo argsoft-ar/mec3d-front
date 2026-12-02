@@ -11,7 +11,7 @@ interface FilterPanelProps {
 }
 
 const SORT_OPTIONS: { value: FilterState["sortBy"]; label: string }[] = [
-  { value: "relevance", label: "Relevancia" },
+  { value: "relevance", label: "Más recientes" },
   { value: "price_asc", label: "Precio: menor a mayor" },
   { value: "price_desc", label: "Precio: mayor a menor" },
   { value: "rating", label: "Mejor calificados" },

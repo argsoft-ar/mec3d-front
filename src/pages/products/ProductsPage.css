@@ -58,6 +58,25 @@
   gap: var(--space-6);
 }
 
+/* Reintentar tras un error de carga (no se estira en la columna flex) */
+.products-page__retry {
+  align-self: center;
+}
+
+.products-page__load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+}
+
+.products-page__load-error-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
 /* ── Empty state ─────────────────────────────────────────────────────── */
 .products-page__empty {
   display: flex;

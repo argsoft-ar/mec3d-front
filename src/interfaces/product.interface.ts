@@ -16,6 +16,44 @@ export interface PreviewPublicoResponse {
 
 export type EstadoProducto = "disponible" | "vendido" | "pausado";
 
+/** Orden admitido por GET /productos (default del backend: "recientes"). */
+export type ProductSortBy =
+  | "recientes"
+  | "price_asc"
+  | "price_desc"
+  | "rating"
+  | "downloads";
+
+/** Límite máximo de `q` aceptado por GET /productos. */
+export const MAX_PRODUCT_QUERY_LENGTH = 100;
+
+/** Mínimo de `q` (ya trimmed) aceptado por GET /productos; con menos responde 400. */
+export const MIN_PRODUCT_QUERY_LENGTH = 2;
+
+/** Query de GET /productos. Los valores vacíos/undefined no se envían. */
+export interface ProductListParams {
+  page?: number;
+  /** 1-100 (default 12). */
+  limit?: number;
+  /** Texto libre (≤100, trimmed). */
+  q?: string;
+  categoria?: string;
+  /** ≥0, hasta 2 decimales; precioMin ≤ precioMax. */
+  precioMin?: number;
+  precioMax?: number;
+  /** 0-5. */
+  ratingMin?: number;
+  sortBy?: ProductSortBy;
+  /** UUID del diseñador: limita el listado a sus diseños. */
+  disenadorId?: string;
+}
+
+/** Query de GET /productos/mis-disenos. */
+export interface MisDisenosParams {
+  page?: number;
+  limit?: number;
+}
+
 export interface Categoria {
   id: number;
   nombre: string;
@@ -58,6 +96,19 @@ export interface ProductDesigner {
   name: string;
   tagline: string;
   zonaId?: number | null;
+}
+
+/** Diseñador con id, tal como lo devuelve el resumen público. */
+export interface DesignerResumenInfo extends ProductDesigner {
+  id: string;
+}
+
+/** GET /productos/disenadores/:id/resumen y /disenadores/por-nombre/:nombre/resumen. */
+export interface DesignerResumen {
+  designer: DesignerResumenInfo;
+  totalDisenos: number;
+  totalDescargas: number;
+  ratingPromedio: number;
 }
 
 export interface Product {

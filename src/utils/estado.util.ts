@@ -101,6 +101,13 @@ export function compraPagada(estado: EstadoCompra | null | undefined): boolean {
   return estado === "pagada" || estado === "completada";
 }
 
+/** Compra terminada sin entrega (reembolsada/cancelada): no admite acciones, solo ocultarla. */
+export function compraFinalizada(
+  estado: EstadoCompra | null | undefined,
+): boolean {
+  return estado === "reembolsada" || estado === "cancelada";
+}
+
 const ESTADOS_CHAT_CERRABLE: ReadonlySet<EstadoOrdenFabricacion> = new Set([
   "solicitado",
   "en_negociacion",

@@ -29,6 +29,13 @@ export const compraService = {
       apiPath`/compras/${compraId}/cancelar`,
       { method: "POST" },
     ),
+
+  /**
+   * Oculta una compra reembolsada/cancelada de "Mis compras". 204 sin cuerpo (idempotente).
+   * 404 si no existe o no es del usuario; 409 COMPRA_NO_OCULTABLE si no es ocultable.
+   */
+  ocultar: (compraId: string) =>
+    request<void>(apiPath`/compras/${compraId}`, { method: "DELETE" }),
 };
 
 export function descargarCompra(

@@ -34,8 +34,12 @@ import {
   formatPesoGramos,
   formatPrintHours,
 } from "../../utils/product.util";
-import type { Product } from "../../interfaces/product.interface";
+import type {
+  DesignerResumen,
+  Product,
+} from "../../interfaces/product.interface";
 import { formatDownloads, formatPrice } from "../../utils/format.util";
+import { rutaPerfilDisenador } from "../../utils/redirect.util";
 import type { ButtonVariant } from "../../types";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import "./DetailProduct.css";
@@ -108,7 +112,7 @@ function DetailProduct() {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [resumen, setResumen] = useState<DesignerResumen | null>(null);
   const { toasts, addToast, removeToast } = useToast();
   const estadoCompra = useEstadoCompraDiseno(product?.id, {
     ownerId: product?.designerId,
@@ -134,12 +138,24 @@ function DetailProduct() {
         );
       })
       .finally(() => setLoading(false));
-    // Solo para las estadísticas del diseñador; si falla, se muestran con el producto actual.
-    productService
-      .getAll({ limit: 100 })
-      .then((res) => setAllProducts(res.data))
-      .catch(() => setAllProducts([]));
   }, [id, addToast]);
+
+  const designerId = product?.designerId;
+
+  // Estadísticas del diseñador agregadas en servidor; si falla, se usan las del producto actual.
+  useEffect(() => {
+    if (!designerId) return;
+    const controller = new AbortController();
+    productService
+      .getResumenDisenador(designerId, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setResumen(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResumen(null);
+      });
+    return () => controller.abort();
+  }, [designerId]);
 
   if (loading)
     return (
@@ -157,18 +173,19 @@ function DetailProduct() {
       </Layout>
     );
 
-  const designerProducts = allProducts.filter(
-    (p) => p.designer.name === product.designer.name,
-  );
-  const totalDownloads = designerProducts.reduce(
-    (sum, p) => sum + p.downloads,
-    0,
-  );
-  const avgRating =
-    designerProducts.length > 0
-      ? designerProducts.reduce((sum, p) => sum + p.rating, 0) /
-        designerProducts.length
-      : product.rating;
+  // El resumen puede ser de un diseñador anterior mientras se navega entre productos.
+  const designerStats =
+    resumen?.designer.id === product.designerId
+      ? {
+          designs: resumen.totalDisenos,
+          downloads: resumen.totalDescargas,
+          avgRating: resumen.ratingPromedio,
+        }
+      : {
+          designs: 1,
+          downloads: product.downloads,
+          avgRating: product.rating,
+        };
 
   const esPlano = esPlanoTecnico(product.categoria);
   const actions = ACTIONS.filter((a) =>
@@ -355,15 +372,9 @@ function DetailProduct() {
               initials={product.designer.initials}
               name={product.designer.name}
               tagline={product.designer.tagline}
-              stats={{
-                designs: designerProducts.length,
-                downloads: totalDownloads,
-                avgRating,
-              }}
+              stats={designerStats}
               onViewProfile={() =>
-                navigate(
-                  `/profile/${encodeURIComponent(product.designer.name)}`,
-                )
+                navigate(rutaPerfilDisenador(product.designer.name))
               }
             />
           </Card>

@@ -40,6 +40,13 @@ export interface PurchaseCardProps {
   onFabricar?: () => void;
   /** Solo se usa con la compra pendiente de pago y sin entrega/disputa en curso */
   onCancelar?: () => void;
+  /**
+   * Oculta la compra del listado. Solo se usa con estadoCompra "reembolsada" o
+   * "cancelada" y sin fabricación en curso (entrega/disputa).
+   */
+  onEliminar?: () => void;
+  /** Muestra el botón de eliminar en curso */
+  eliminando?: boolean;
   /** Solo se usa cuando deliveryStage === "trato_cerrado" y la compra está pagada */
   onConfirmarEntrega?: () => void;
   /** Solo se usa cuando deliveryStage === "trato_cerrado" o "confirmada" y la compra está pagada */
