@@ -22,6 +22,7 @@ import "./Home.css";
 
 const ICON_SIZE = 64;
 const ICON_PROPS = { size: ICON_SIZE, strokeWidth: 1.5 };
+const FEATURED_LIMIT = 12;
 
 interface ServiceItem {
   icon: React.ReactNode;
@@ -58,8 +59,8 @@ function Home() {
 
   useEffect(() => {
     productService
-      .getAll()
-      .then((res) => setProducts(res.data ?? []))
+      .getAll({ page: 1, limit: FEATURED_LIMIT })
+      .then((res) => setProducts((res.data ?? []).slice(0, FEATURED_LIMIT)))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
   }, []);

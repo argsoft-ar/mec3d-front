@@ -68,3 +68,6 @@ export interface CompraCancelada {
 
 /** `code` del 409 de POST /compras/:id/cancelar (ya no está pendiente de pago o el pago se acreditó). */
 export const CODIGO_COMPRA_NO_CANCELABLE = "COMPRA_NO_CANCELABLE";
+
+/** `code` del 409 de DELETE /compras/:id (no está reembolsada/cancelada o tiene fabricación activa). */
+export const CODIGO_COMPRA_NO_OCULTABLE = "COMPRA_NO_OCULTABLE";

@@ -98,6 +98,10 @@
 }
 
 /* Designs table section */
+.dashboard__designs-retry {
+  align-self: center;
+}
+
 .dashboard__designs {
   display: flex;
   flex-direction: column;

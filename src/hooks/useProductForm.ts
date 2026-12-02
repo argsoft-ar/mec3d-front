@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useToast } from "./useToast";
 import { useCatalogoDiseno } from "./useCatalogoDiseno";
-import { getErrorMessage } from "../services/http.client";
+import { getErrorMessage, isNotFoundError } from "../services/http.client";
 import {
   productService,
   uploadImage,
@@ -121,15 +121,13 @@ export function useProductForm() {
   }, [archivoPreviewUrl]);
 
   useEffect(() => {
-    if (!isEdit) return;
+    if (!isEdit || !id) return;
+    const controller = new AbortController();
+    // archivoUrl solo viene en mis-disenos: se pide el diseño propio por id.
     productService
-      .getMine()
-      .then((products) => {
-        const product = products.find((p) => String(p.id) === id);
-        if (!product) {
-          setNotFound(true);
-          return;
-        }
+      .getMineById(id, controller.signal)
+      .then((product) => {
+        if (controller.signal.aborted) return;
         setForm({
           titulo: product.title,
           descripcion: product.description,
@@ -154,13 +152,21 @@ export function useProductForm() {
         setImagePreview(product.imageUrl ?? "");
       })
       .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (isNotFoundError(error)) {
+          setNotFound(true);
+          return;
+        }
         console.error(error);
+        // Sin el diseño no hay nada que editar; se informa el motivo y se trata como no disponible.
+        addToast(getErrorMessage(error, "No se pudo cargar el diseño"), "error");
         setNotFound(true);
       })
       .finally(() => {
-        setFetching(false);
+        if (!controller.signal.aborted) setFetching(false);
       });
-  }, [id, isEdit]);
+    return () => controller.abort();
+  }, [id, isEdit, addToast]);
 
   // Al pasar de modelo 3D a plano (o viceversa) el archivo elegido deja de ser válido; el formato también si no corresponde.
   const handleCategoriaChange = (categoria: string) => {

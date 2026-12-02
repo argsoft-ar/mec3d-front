@@ -1,0 +1,9 @@
+# pnpm (v10+/v11) settings. pnpm 11 no longer reads the "pnpm" field in package.json.
+# Security overrides for vulnerable transitive dependencies whose parents
+# have not yet released a fixed version:
+#   - @react-three/drei > cross-env@7 > cross-spawn (<7.1.0, critical)
+#   - socket.io-client > engine.io-client (pins ws ~8.21) > ws (<8.23.0, high)
+# Remove once the upstream packages ship patched ranges.
+overrides:
+  "cross-env>cross-spawn": ">=7.1.0 <8"
+  "engine.io-client>ws": ">=8.23.0 <9"

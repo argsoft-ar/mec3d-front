@@ -52,5 +52,9 @@ export function buildLoginUrl(from: string): string {
 export const rutaDisenoOrden = (ordenId: string): string =>
   `/fabricacion/ordenes/${encodeURIComponent(ordenId)}/diseno`;
 
+/** Ruta del perfil público: el nombre se codifica una sola vez (Profile lo recibe ya decodificado). */
+export const rutaPerfilDisenador = (designerName: string): string =>
+  `/profile/${encodeURIComponent(designerName)}`;
+
 export const rutaChat = (conversacionId: string): string =>
   `/chat/${encodeURIComponent(conversacionId)}`;

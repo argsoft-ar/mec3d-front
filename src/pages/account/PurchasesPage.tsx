@@ -14,6 +14,7 @@ import { useCheckout } from "../../hooks/useCheckout";
 import { useCodigoEntrega } from "../../hooks/useCodigoEntrega";
 import { useDisputa } from "../../hooks/useDisputa";
 import { useCancelarCompra } from "../../hooks/useCancelarCompra";
+import { useOcultarCompra } from "../../hooks/useOcultarCompra";
 import { compraService, descargarCompra } from "../../services/compra.service";
 import { getErrorMessage } from "../../services/http.client";
 import { ordenFabricacionService } from "../../services/orden-fabricacion.service";
@@ -72,6 +73,7 @@ function PurchasesPage() {
     setPurchases((prev) => prev.filter((p) => p.id !== compraId));
   }, []);
   const cancelacion = useCancelarCompra(addToast, quitarCompra, cargarCompras);
+  const ocultacion = useOcultarCompra(addToast, quitarCompra, cargarCompras);
 
   useEffect(() => {
     cargarCompras().finally(() => setLoading(false));
@@ -160,11 +162,13 @@ function PurchasesPage() {
             downloading={downloadingId === item.id}
             paying={payingId === item.id}
             cancelando={cancelacion.cancelandoId === item.id}
+            eliminando={ocultacion.ocultandoId === item.id}
             onDownload={() => handleDownload(item)}
             onPagar={() => handlePagar(item)}
             onSolicitarFabricacion={() => handleSolicitarFabricacion(item)}
             onFabricar={() => handleFabricar(item)}
             onCancelar={() => cancelacion.abrir(item)}
+            onEliminar={() => ocultacion.abrir(item)}
             onConfirmarEntrega={() => setConfirmingItem(item)}
             onGenerarCodigo={
               item.ordenFabricacionId
@@ -219,6 +223,18 @@ function PurchasesPage() {
         loading={cancelacion.cancelandoId !== null}
         onConfirm={cancelacion.confirmar}
         onCancel={cancelacion.cerrar}
+      />
+
+      <ConfirmDialog
+        open={ocultacion.abierto}
+        title="Eliminar compra"
+        message={`"${ocultacion.titulo ?? ""}" se va a ocultar de tu listado de compras. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        cancelLabel="Volver"
+        variant="danger"
+        loading={ocultacion.ocultandoId !== null}
+        onConfirm={ocultacion.confirmar}
+        onCancel={ocultacion.cerrar}
       />
 
       <CodigoEntregaDialog

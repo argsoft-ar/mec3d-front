@@ -87,6 +87,11 @@ function isErrorDetail(value: unknown): value is ApiErrorDetail {
 }
 
 // El backend responde { error, details?, code? }; se usa ese texto para que la UI lo muestre.
+// Un 429 del rate limiter puede llegar sin ese formato: se usa un mensaje legible.
+const STATUS_FALLBACK_MESSAGES: Readonly<Record<number, string>> = {
+  429: "Demasiadas solicitudes. Esperá unos segundos y volvé a intentar.",
+};
+
 async function readErrorBody(
   response: Response,
 ): Promise<{
@@ -95,7 +100,9 @@ async function readErrorBody(
   code: string | null;
 }> {
   const fallback = {
-    message: `HTTP error ${response.status}`,
+    message:
+      STATUS_FALLBACK_MESSAGES[response.status] ??
+      `HTTP error ${response.status}`,
     details: [],
     code: null,
   };
