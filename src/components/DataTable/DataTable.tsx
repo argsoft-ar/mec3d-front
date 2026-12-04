@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import type React from "react";
 import {
   Table,
   TableBody,
@@ -19,30 +20,44 @@ import {
   FormControl,
   Toolbar,
   Box,
+  Checkbox,
+  LinearProgress,
 } from "@mui/material";
 import { Search, X } from "lucide-react";
-import type { DataTableProps } from "./DataTable.types";
+import InlineAlert from "../InlineAlert/InlineAlert";
+import type { ColumnDef, DataTableProps } from "./DataTable.types";
+import { ServerFilterSelect, ServerSearchField } from "./DataTableServerControls";
+import {
+  getCellValue,
+  isFromNestedInteractive,
+  toSafeString,
+} from "./dataTable.utils";
 import "./DataTable.css";
 
 const DEFAULT_ROWS_PER_PAGE_OPTIONS = [5, 10, 25];
 const EMPTY_FILTERABLE_FIELDS: never[] = [];
+const EMPTY_SERVER_FILTERS: never[] = [];
 
-function getCellValue<T>(row: T, key: string): unknown {
-  return (row as Record<string, unknown>)[key];
-}
+function renderCellContent<T>(col: ColumnDef<T>, row: T): React.ReactNode {
+  const value = getCellValue(row, String(col.key));
+  const content = col.renderCell
+    ? col.renderCell(value, row)
+    : toSafeString(value);
+  const defaultTitle =
+    col.truncateLines && !col.renderCell
+      ? toSafeString(value) || undefined
+      : undefined;
+  const title = col.cellTitle ? col.cellTitle(value, row) : defaultTitle;
 
-function toSafeString(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "object") return JSON.stringify(value);
-  if (typeof value === "string") return value;
-  if (
-    typeof value === "number" ||
-    typeof value === "boolean" ||
-    typeof value === "bigint"
-  ) {
-    return value.toString();
-  }
-  return "";
+  if (!col.truncateLines && !title) return content;
+  const clampClass = col.truncateLines
+    ? ` data-table__cell-text--clamp-${col.truncateLines}`
+    : "";
+  return (
+    <span className={`data-table__cell-text${clampClass}`} title={title}>
+      {content}
+    </span>
+  );
 }
 
 function DataTable<T extends { id: string | number }>({
@@ -57,9 +72,30 @@ function DataTable<T extends { id: string | number }>({
   rowsPerPageOptions = DEFAULT_ROWS_PER_PAGE_OPTIONS,
   filterableFields = EMPTY_FILTERABLE_FIELDS,
   serverPagination,
+  serverSearch,
+  serverFilters = EMPTY_SERVER_FILTERS,
+  onRowClick,
+  getRowActionLabel,
+  selection,
+  loading,
+  loadingMessage = "Cargando...",
+  error,
+  errorAction,
+  toolbarActions,
+  ariaLabel,
 }: Readonly<DataTableProps<T>>) {
   const hasActions = actions.length > 0;
-  const hasToolbar = searchable || filterableFields.length > 0;
+  const localSearch = searchable && !serverSearch;
+  const showSelectionCount = Boolean(selection && !selection.hideCount);
+  const hasToolbar =
+    localSearch ||
+    filterableFields.length > 0 ||
+    Boolean(serverSearch) ||
+    serverFilters.length > 0 ||
+    Boolean(toolbarActions) ||
+    showSelectionCount;
+  const columnCount =
+    columns.length + (hasActions ? 1 : 0) + (selection ? 1 : 0);
 
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc" | null>(null);
@@ -108,7 +144,7 @@ function DataTable<T extends { id: string | number }>({
   const processedRows = useMemo(() => {
     let result = [...rows];
 
-    if (searchable && searchTerm.trim()) {
+    if (localSearch && searchTerm.trim()) {
       const lower = searchTerm.toLowerCase();
       result = result.filter((row) =>
         columns.some((col) =>
@@ -147,7 +183,7 @@ function DataTable<T extends { id: string | number }>({
     return result;
   }, [
     rows,
-    searchable,
+    localSearch,
     searchTerm,
     columns,
     filterableFields,
@@ -164,9 +200,71 @@ function DataTable<T extends { id: string | number }>({
     );
   }, [processedRows, pagination, serverPagination, page, rowsPerPage]);
 
+  // ---- Selección ----
+  const selectedSet = useMemo(
+    () => new Set<string | number>(selection?.selectedIds ?? []),
+    [selection?.selectedIds],
+  );
+  const isSelectable = (row: T) => selection?.isSelectable?.(row) ?? true;
+  const selectableVisibleIds = selection
+    ? paginatedRows.filter(isSelectable).map((row) => row.id)
+    : [];
+  const selectedVisibleCount = selectableVisibleIds.filter((id) =>
+    selectedSet.has(id),
+  ).length;
+  const allVisibleSelected =
+    selectableVisibleIds.length > 0 &&
+    selectedVisibleCount === selectableVisibleIds.length;
+  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
+
+  const toggleAllVisible = () => {
+    if (!selection) return;
+    if (allVisibleSelected) {
+      const visible = new Set(selectableVisibleIds);
+      selection.onChange(selection.selectedIds.filter((id) => !visible.has(id)));
+      return;
+    }
+    const toAdd = selectableVisibleIds.filter((id) => !selectedSet.has(id));
+    selection.onChange([...selection.selectedIds, ...toAdd]);
+  };
+
+  const toggleRow = (row: T) => {
+    if (!selection) return;
+    if (selectedSet.has(row.id)) {
+      selection.onChange(selection.selectedIds.filter((id) => id !== row.id));
+    } else {
+      selection.onChange([...selection.selectedIds, row.id]);
+    }
+  };
+
+  // ---- Click de fila ----
+  const handleRowClick = (
+    event: React.MouseEvent<HTMLTableRowElement>,
+    row: T,
+  ) => {
+    if (!onRowClick || isFromNestedInteractive(event)) return;
+    onRowClick(row);
+  };
+
+  const handleRowKeyDown = (
+    event: React.KeyboardEvent<HTMLTableRowElement>,
+    row: T,
+  ) => {
+    if (!onRowClick || event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onRowClick(row);
+    }
+  };
+
+  const selectedCount = selection?.selectedIds.length ?? 0;
+  const bodyEmptyMessage =
+    loading && paginatedRows.length === 0 ? loadingMessage : emptyMessage;
+
   return (
     <Paper
       className="data-table"
+      aria-busy={loading || undefined}
       sx={{
         minHeight: 600,
         maxHeight: 600,
@@ -204,8 +302,22 @@ function DataTable<T extends { id: string | number }>({
               </div>
             </FormControl>
           ))}
+          {serverFilters.map((filter) => (
+            <ServerFilterSelect key={filter.key} filter={filter} />
+          ))}
+          {showSelectionCount && selectedCount > 0 && (
+            <Typography
+              component="output"
+              variant="body2"
+              className="data-table__selection-count"
+            >
+              {selectedCount === 1
+                ? "1 seleccionado"
+                : `${selectedCount} seleccionados`}
+            </Typography>
+          )}
           <Box sx={{ flex: 1 }} />
-          {searchable && !searchOpen && (
+          {localSearch && !searchOpen && (
             <Tooltip title="Buscar" arrow>
               <IconButton
                 size="small"
@@ -223,7 +335,7 @@ function DataTable<T extends { id: string | number }>({
               </IconButton>
             </Tooltip>
           )}
-          {searchable && searchOpen && (
+          {localSearch && searchOpen && (
             <TextField
               autoFocus
               size="small"
@@ -250,15 +362,51 @@ function DataTable<T extends { id: string | number }>({
               }}
             />
           )}
+          {serverSearch && <ServerSearchField search={serverSearch} />}
+          {toolbarActions && (
+            <div className="data-table__toolbar-actions">{toolbarActions}</div>
+          )}
         </Toolbar>
       )}
+      {loading !== undefined && (
+        <div className="data-table__progress">
+          {loading && (
+            <LinearProgress aria-label={loadingMessage} color="primary" />
+          )}
+        </div>
+      )}
+      {error && (
+        <div className="data-table__error">
+          <InlineAlert variant="danger" size="small" actions={errorAction}>
+            {error}
+          </InlineAlert>
+        </div>
+      )}
       <TableContainer
-        className="data-table__container"
+        className={`data-table__container${loading ? " data-table__container--loading" : ""}`}
         sx={{ flex: 1, overflow: "auto" }}
       >
-        <Table stickyHeader={stickyHeader} size="small">
+        <Table stickyHeader={stickyHeader} size="small" aria-label={ariaLabel}>
           <TableHead>
             <TableRow>
+              {selection && (
+                <TableCell
+                  padding="checkbox"
+                  className="data-table__head-cell data-table__head-cell--checkbox"
+                >
+                  <Checkbox
+                    size="small"
+                    checked={allVisibleSelected}
+                    indeterminate={someVisibleSelected}
+                    disabled={selectableVisibleIds.length === 0}
+                    onChange={toggleAllVisible}
+                    className="data-table__checkbox"
+                    inputProps={{
+                      "aria-label": "Seleccionar todas las filas de la página",
+                    }}
+                  />
+                </TableCell>
+              )}
               {columns.map((col) => (
                 <TableCell
                   key={String(col.key)}
@@ -297,7 +445,7 @@ function DataTable<T extends { id: string | number }>({
             {paginatedRows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length + (hasActions ? 1 : 0)}
+                  colSpan={columnCount}
                   align="center"
                   sx={{ minHeight: 600 }}
                 >
@@ -305,53 +453,94 @@ function DataTable<T extends { id: string | number }>({
                     variant="body2"
                     sx={{ py: 4, color: "var(--color-text-secondary)" }}
                   >
-                    {emptyMessage}
+                    {bodyEmptyMessage}
                   </Typography>
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedRows.map((row) => (
-                <TableRow key={row.id} hover className="data-table__row">
-                  {columns.map((col) => {
-                    const value = getCellValue(row, String(col.key));
-                    return (
+              paginatedRows.map((row) => {
+                const selected = selectedSet.has(row.id);
+                const rowClasses = [
+                  "data-table__row",
+                  onRowClick ? "data-table__row--clickable" : "",
+                  selected ? "data-table__row--selected" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <TableRow
+                    key={row.id}
+                    hover
+                    selected={selected}
+                    className={rowClasses}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    aria-description={
+                      onRowClick ? getRowActionLabel?.(row) : undefined
+                    }
+                    onClick={
+                      onRowClick ? (e) => handleRowClick(e, row) : undefined
+                    }
+                    onKeyDown={
+                      onRowClick ? (e) => handleRowKeyDown(e, row) : undefined
+                    }
+                  >
+                    {selection && (
+                      <TableCell
+                        padding="checkbox"
+                        className="data-table__cell data-table__cell--checkbox"
+                        data-row-click-ignore
+                      >
+                        <Checkbox
+                          size="small"
+                          checked={selected}
+                          disabled={!isSelectable(row)}
+                          onChange={() => toggleRow(row)}
+                          className="data-table__checkbox"
+                          inputProps={{
+                            "aria-label":
+                              selection.getRowLabel?.(row) ??
+                              `Seleccionar fila ${row.id}`,
+                          }}
+                        />
+                      </TableCell>
+                    )}
+                    {columns.map((col) => (
                       <TableCell
                         key={String(col.key)}
                         align={col.align ?? "left"}
                         className="data-table__cell"
                       >
-                        {col.renderCell
-                          ? col.renderCell(value, row)
-                          : toSafeString(value)}
+                        {renderCellContent(col, row)}
                       </TableCell>
-                    );
-                  })}
-                  {hasActions && (
-                    <TableCell
-                      align="center"
-                      className="data-table__cell data-table__cell--actions"
-                    >
-                      {actions.map((action) => (
-                        <Tooltip key={action.label} title={action.label} arrow>
-                          <span>
-                            <IconButton
-                              size="small"
-                              color={action.color ?? "default"}
-                              onClick={() => action.onClick(row)}
-                              disabled={
-                                action.disabled ? action.disabled(row) : false
-                              }
-                              aria-label={action.label}
-                            >
-                              {action.icon}
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      ))}
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))
+                    ))}
+                    {hasActions && (
+                      <TableCell
+                        align="center"
+                        className="data-table__cell data-table__cell--actions"
+                        data-row-click-ignore
+                      >
+                        {actions.map((action) => (
+                          <Tooltip key={action.label} title={action.label} arrow>
+                            <span>
+                              <IconButton
+                                size="small"
+                                color={action.color ?? "default"}
+                                onClick={() => action.onClick(row)}
+                                disabled={
+                                  action.disabled ? action.disabled(row) : false
+                                }
+                                aria-label={action.label}
+                              >
+                                {action.icon}
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                        ))}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

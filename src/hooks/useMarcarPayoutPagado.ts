@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type React from "react";
 import { adminService } from "../services/admin.service";
 import { HttpError, getErrorToast } from "../services/http.client";
+import { registrarSiAdminDenegado } from "../utils/admin-access.util";
 import type { PayoutPendiente } from "../interfaces";
 import type { AddToast } from "../types";
 
@@ -58,6 +59,7 @@ export function useMarcarPayoutPagado(addToast: AddToast, onDone: () => void) {
       setPayout(null);
       onDone();
     } catch (error) {
+      registrarSiAdminDenegado(error);
       const { message, type } = getErrorToast(
         error,
         "No se pudo registrar el payout",
