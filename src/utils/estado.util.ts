@@ -1,10 +1,13 @@
 import type {
+  AdminErrorCode,
   EstadoCompra,
   EstadoMovimiento,
   EstadoOrdenFabricacion,
   EstadoPago,
+  MotivoNoPagable,
   ResolucionDisputa,
   ResultadoReembolso,
+  TipoCompra,
   TipoMovimiento,
 } from "../interfaces";
 import type { TagVariant } from "../types";
@@ -84,6 +87,95 @@ const RESOLUCION_DISPUTA: Record<ResolucionDisputa, string> = {
 
 export const resolucionDisputaLabel = (resolucion: ResolucionDisputa): string =>
   RESOLUCION_DISPUTA[resolucion];
+
+const TIPO_COMPRA: Record<TipoCompra, string> = {
+  descarga: "Descarga",
+  fabricacion: "Fabricación",
+};
+
+export const tipoCompraLabel = (tipo: TipoCompra): string => TIPO_COMPRA[tipo];
+
+/** Opciones de filtro (select) a partir de un mapa valor → label. */
+function toOptions<K extends string>(
+  labels: Record<K, string>,
+): { value: K; label: string }[] {
+  return (Object.keys(labels) as K[]).map((value) => ({
+    value,
+    label: labels[value],
+  }));
+}
+
+export const TIPO_COMPRA_OPTIONS = toOptions(TIPO_COMPRA);
+
+export const ESTADO_COMPRA_OPTIONS = toOptions(
+  Object.fromEntries(
+    Object.entries(ESTADO_COMPRA).map(([k, v]) => [k, v.label]),
+  ) as Record<EstadoCompra, string>,
+);
+
+export function esEstadoCompra(value: string): value is EstadoCompra {
+  return Object.hasOwn(ESTADO_COMPRA, value);
+}
+
+export function esTipoCompra(value: string): value is TipoCompra {
+  return Object.hasOwn(TIPO_COMPRA, value);
+}
+
+const MOTIVO_NO_PAGABLE: Record<MotivoNoPagable, string> = {
+  en_retencion: "En retención",
+  cuenta_no_configurada: "Sin cuenta configurada",
+  cuenta_en_cooldown: "Cuenta en cooldown",
+};
+
+export const motivoNoPagableLabel = (motivo: MotivoNoPagable): string =>
+  MOTIVO_NO_PAGABLE[motivo];
+
+const MOTIVO_REVISION: Readonly<Record<string, string>> = {
+  refund_parcial_en_mp: "Reembolso parcial en Mercado Pago",
+  payouts_pagados_al_reembolsar: "Reembolso con payouts ya transferidos",
+  entrega_vencida: "Entrega vencida",
+};
+
+/** Motivo de revisión (texto libre del backend): label conocido o el código tal cual. */
+export function motivoRevisionLabel(motivo: string | null | undefined): string {
+  if (!motivo) return "—";
+  return Object.hasOwn(MOTIVO_REVISION, motivo)
+    ? MOTIVO_REVISION[motivo]
+    : motivo;
+}
+
+/** Mensajes claros para los `code` de error de los endpoints /admin. */
+const ADMIN_ERROR_MESSAGE: Record<AdminErrorCode, string> = {
+  REFERENCIA_EN_USO:
+    "Esa referencia ya se usó para otra transferencia. Cada transferencia necesita una referencia única.",
+  VENDEDORES_DISTINTOS:
+    "Los movimientos son de más de un vendedor. Un lote solo puede cubrir a un vendedor.",
+  PAYOUT_YA_PAGADO:
+    "Alguno de los movimientos ya fue pagado con otra referencia. Se actualizó la lista.",
+  NO_PENDIENTE:
+    "Alguno de los movimientos ya no está pendiente de pago. Se actualizó la lista.",
+  EN_RETENCION:
+    "Alguno de los movimientos sigue en período de retención. Se actualizó la lista.",
+  CUENTA_NO_CONFIGURADA:
+    "El vendedor no tiene una cuenta de Mercado Pago configurada.",
+  CUENTA_EN_COOLDOWN:
+    "El vendedor cambió su cuenta hace menos de 24 h. Esperá a que se habilite para pagarle.",
+  NO_EN_REVISION: "Ya no está marcado para revisión. Se actualizó la lista.",
+  REVISION_YA_RESUELTA:
+    "Otro administrador ya resolvió esta revisión con otra nota. Se actualizó la lista.",
+  AUTO_REVOCACION: "No podés revocar tu propio rol de administrador.",
+  NO_ES_ADMIN: "Ese usuario ya no es administrador. Se actualizó la lista.",
+  ULTIMO_ADMIN:
+    "No se puede revocar: la plataforma quedaría sin administradores.",
+};
+
+export function mensajeErrorAdmin(
+  code: string | null | undefined,
+): string | undefined {
+  return code && Object.hasOwn(ADMIN_ERROR_MESSAGE, code)
+    ? ADMIN_ERROR_MESSAGE[code as AdminErrorCode]
+    : undefined;
+}
 
 /** El comprador solo puede disputar con el trato cerrado o la entrega declarada y el pago acreditado. */
 export function puedeDisputarOrden(

@@ -29,8 +29,10 @@ interface FormFieldProps {
   onFileChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fileName?: string;
   fileSelected?: boolean;
-  min?: number;
-  max?: number;
+  /** Mínimo: número (type number) o `YYYY-MM-DD` (type date). */
+  min?: number | string;
+  /** Máximo: número (type number) o `YYYY-MM-DD` (type date). */
+  max?: number | string;
   step?: number | "any";
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   maxLength?: number;

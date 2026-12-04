@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type React from "react";
 import { adminService } from "../services/admin.service";
 import { HttpError, getErrorToast } from "../services/http.client";
+import { registrarSiAdminDenegado } from "../utils/admin-access.util";
 import { MAX_MOTIVO_DISPUTA } from "../interfaces";
 import type {
   DisputaFila,
@@ -113,6 +114,7 @@ export function useResolverDisputa(addToast: AddToast, onDone: () => void) {
       setDisputa(null);
       onDone();
     } catch (error) {
+      registrarSiAdminDenegado(error);
       const { message, type } = getErrorToast(
         error,
         "No se pudo resolver la disputa",

@@ -1,16 +1,23 @@
-import type React from "react";
+import type { LayoutProps } from "./Layout.types";
 import "./Layout.css";
 
-interface LayoutProps {
-  children: React.ReactNode;
-  className?: string;
-  fullWidth?: boolean;
-}
+function Layout({
+  children,
+  className = "",
+  fullWidth = false,
+  gap,
+}: Readonly<LayoutProps>) {
+  const innerClasses = [
+    "layout-inner",
+    fullWidth ? "layout-inner--full" : "",
+    gap ? `layout-inner--stack layout-inner--gap-${gap}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-function Layout({ children, className = "", fullWidth = false }: Readonly<LayoutProps>) {
   return (
     <div className={`layout-wrapper ${className}`.trim()}>
-      <main className={`layout-inner${fullWidth ? " layout-inner--full" : ""}`}>
+      <main className={innerClasses}>
         {children}
       </main>
     </div>
