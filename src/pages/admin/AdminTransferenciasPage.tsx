@@ -311,6 +311,10 @@ function AdminTransferenciasPage() {
     }
     const v = vendedorActivo;
     const cuentaBloqueada = !v.usuario.cuentaMercadopago || v.cuentaEnCooldown;
+    const sufijoLimiteLote =
+      v.movimientosPagables.length > MAX_MOVIMIENTOS_LOTE
+        ? ` (primeros ${MAX_MOVIMIENTOS_LOTE})`
+        : "";
     return (
       <Card
         as="article"
@@ -382,7 +386,7 @@ function AdminTransferenciasPage() {
           toolbarActions={
             <>
               <Button
-                title={`Seleccionar pagables${v.movimientosPagables.length > MAX_MOVIMIENTOS_LOTE ? ` (primeros ${MAX_MOVIMIENTOS_LOTE})` : ""}`}
+                title={`Seleccionar pagables${sufijoLimiteLote}`}
                 variant="outline"
                 size="sm"
                 icon={<ListChecks size={16} strokeWidth={2} />}
