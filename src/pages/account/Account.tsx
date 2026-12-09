@@ -11,7 +11,10 @@ import { useToast } from "../../hooks/useToast";
 import { useGeoref } from "../../hooks/useGeoref";
 import { useUsernameAvailability } from "../../hooks/useUsernameAvailability";
 import { usuarioService } from "../../services/usuario.service";
-import { toZonaId } from "../../services/georef.service";
+import {
+  matchLocalidadId,
+  toZonaId,
+} from "../../services/georef.service";
 import {
   AVISO_COOLDOWN_CUENTA,
   MAX_CUENTA_MERCADOPAGO,
@@ -83,6 +86,48 @@ const PROFILE_TEXT_FIELDS: ProfileFieldConfig[] = [
   },
 ];
 
+const PROFILE_PAYLOAD_FIELDS: (keyof typeof EMPTY_PROFILE_FORM)[] = [
+  "username",
+  "tagline",
+  "descripcion",
+  "experiencia",
+  "cuentaMercadopago",
+  "telefono",
+  "direccion",
+];
+
+/** Arma el payload solo con los campos modificados respecto del perfil guardado. */
+function buildProfilePayload(
+  profileForm: typeof EMPTY_PROFILE_FORM,
+  profile: PerfilCompleto | null,
+  localidadId: string,
+  preselectedLocalidadId: string | null,
+): UpdateProfileDTO {
+  const payload: UpdateProfileDTO = {};
+  for (const field of PROFILE_PAYLOAD_FIELDS) {
+    const value =
+      field === "cuentaMercadopago"
+        ? profileForm[field].trim()
+        : profileForm[field];
+    const original = profile?.[field] ?? "";
+    if (value === original) continue;
+    // never resend an empty username, backend treats "" as an explicit taken-check
+    if (field === "username" && value === "") continue;
+    payload[field] = value;
+  }
+  // Solo se envía la localidad si el usuario la cambió: la opción preseleccionada
+  // (posible match de 8 dígitos) no debe pisar el id de 11 guardado.
+  if (
+    localidadId &&
+    localidadId !== profile?.georefLocalidadId &&
+    localidadId !== preselectedLocalidadId
+  ) {
+    payload.zonaId = toZonaId(localidadId);
+    payload.georefLocalidadId = localidadId;
+  }
+  return payload;
+}
+
 interface ZonaFieldConfig {
   label: string;
   name: string;
@@ -111,6 +156,8 @@ function Account() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState(EMPTY_PROFILE_FORM);
   const georefInitializedRef = useRef(false);
+  // Opción preseleccionada equivalente a la localidad guardada (puede diferir en formato 8/11).
+  const preselectedLocalidadRef = useRef<string | null>(null);
   const { status: usernameStatus } = useUsernameAvailability(
     profileForm.username,
     profile?.username ?? "",
@@ -152,32 +199,14 @@ function Account() {
     }
     setSavingProfile(true);
     try {
-      const payload: UpdateProfileDTO = {};
-      const textFields: (keyof typeof EMPTY_PROFILE_FORM)[] = [
-        "username",
-        "tagline",
-        "descripcion",
-        "experiencia",
-        "cuentaMercadopago",
-        "telefono",
-        "direccion",
-      ];
-      for (const field of textFields) {
-        const value =
-          field === "cuentaMercadopago"
-            ? profileForm[field].trim()
-            : profileForm[field];
-        const original = profile?.[field] ?? "";
-        if (value === original) continue;
-        // never resend an empty username, backend treats "" as an explicit taken-check
-        if (field === "username" && value === "") continue;
-        payload[field] = value;
-      }
-      if (localidadId && localidadId !== profile?.georefLocalidadId) {
-        payload.zonaId = toZonaId(localidadId);
-        payload.georefLocalidadId = localidadId;
-      }
+      const payload = buildProfilePayload(
+        profileForm,
+        profile,
+        localidadId,
+        preselectedLocalidadRef.current,
+      );
       const updated = await usuarioService.updateProfile(payload);
+      if (payload.georefLocalidadId) preselectedLocalidadRef.current = null;
       setProfile(updated);
       addToast("Perfil actualizado", "success");
     } catch (err) {
@@ -211,7 +240,12 @@ function Account() {
     }
     if (localidades.options.length === 0) return;
 
-    selectLocalidad(locId);
+    const matched = matchLocalidadId(
+      localidades.options.map((o) => o.value),
+      locId,
+    );
+    preselectedLocalidadRef.current = matched ?? null;
+    selectLocalidad(matched ?? locId);
     georefInitializedRef.current = true;
   }, [
     profile,

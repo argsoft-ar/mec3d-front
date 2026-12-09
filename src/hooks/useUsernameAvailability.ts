@@ -22,7 +22,8 @@ export type UsernameChecker = (
   username: string,
 ) => Promise<{ disponible: boolean }>;
 
-const USERNAME_REGEX = /^\w{3,30}$/;
+/** Formato de username del registro: 3-30 caracteres [A-Za-z0-9_]. */
+export const USERNAME_REGEX = /^\w{3,30}$/;
 const DEBOUNCE_MS = 400;
 
 export function useUsernameAvailability(

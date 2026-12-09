@@ -76,11 +76,11 @@ async function fetchModelBlob(
   const chunks: BlobPart[] = [];
   let received = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read(); // NOSONAR S9382: lectura de stream secuencial por naturaleza; cada chunk depende del anterior y se corta al superar el límite de tamaño
     if (done) break;
     received += value.byteLength;
     if (received > MAX_MODEL_SIZE_BYTES) {
-      await reader.cancel();
+      await reader.cancel(); // NOSONAR S9382: se ejecuta una sola vez justo antes del return; cancela la descarga al superar el límite antes de salir
       return null;
     }
     chunks.push(value);

@@ -21,3 +21,30 @@
     padding: var(--space-8) var(--space-6);
   }
 }
+
+/* Stack (Layout.gap): hijos directos en columna */
+.layout-inner--stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-inner--gap-sm {
+  gap: var(--space-4);
+}
+
+.layout-inner--gap-md {
+  gap: var(--space-5);
+}
+
+.layout-inner--gap-lg {
+  gap: var(--space-8);
+}
+
+/* Breadcrumb y Header traen su propio espaciado vertical: se neutraliza dentro del stack */
+.layout-inner--stack > .breadcrumb {
+  margin-bottom: 0;
+}
+
+.layout-inner--stack > .page-header {
+  padding-bottom: 0;
+}

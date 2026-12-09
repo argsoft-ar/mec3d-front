@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type React from "react";
 import { BadgeCheck, RefreshCw, Scale } from "lucide-react";
-import Layout from "../../components/Layout/Layout";
-import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
-import Header from "../../components/Header/Header";
 import Button from "../../components/Button/Button";
 import DataTable from "../../components/DataTable/DataTable";
 import type {
@@ -41,8 +38,6 @@ import type {
 } from "../../interfaces";
 import type { SelectOption } from "../../types";
 import "./AdminPage.css";
-
-const BREADCRUMB_ITEMS = [{ label: "Inicio", path: "/" }, { label: "Admin" }];
 
 const PAYOUTS_ERROR = "No se pudieron cargar los payouts pendientes";
 const DISPUTAS_ERROR = "No se pudieron cargar las disputas";
@@ -339,14 +334,9 @@ function AdminPage() {
     );
   }
 
+  // Breadcrumb/Header/Layout los pone AdminLayout (subsección de /admin/*).
   return (
-    <Layout>
-      <Breadcrumb items={BREADCRUMB_ITEMS} />
-      <Header
-        title="Panel de"
-        accentText="administración"
-        subtitle="Registrá payouts, resolvé disputas y reintentá reembolsos pendientes."
-      />
+    <>
       <div className="admin-page">
         {!forbidden && (
           <div className="admin-page__toolbar">
@@ -437,7 +427,7 @@ function AdminPage() {
       </MotivoDialog>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
-    </Layout>
+    </>
   );
 }
 

@@ -1,20 +1,6 @@
-import type React from "react";
-import type { CardVariant } from "../../types";
+import { useId } from "react";
+import type { CardProps } from "./Card.types";
 import "./Card.css";
-
-interface CardProps {
-  title?: string;
-  icon?: React.ReactNode;
-  text?: string;
-  list?: string[];
-  footer?: React.ReactNode;
-  children?: React.ReactNode;
-  variant?: CardVariant;
-  className?: string;
-  onClick?: () => void;
-  disableHover?: boolean;
-  bodyClassName?: string;
-}
 
 function Card({
   title,
@@ -28,20 +14,34 @@ function Card({
   onClick,
   disableHover = false,
   bodyClassName,
+  as = "div",
+  headingLevel = 3,
+  actions,
 }: Readonly<CardProps>) {
+  const titleId = useId();
   const isClickable = typeof onClick === "function";
-  const Root = isClickable ? "button" : "div";
+  const Root = isClickable ? "button" : as;
+  const Heading = `h${headingLevel}` as const;
+  const isLabelledRegion = !isClickable && as !== "div" && Boolean(title);
 
   return (
     <Root
       type={isClickable ? "button" : undefined}
       className={`card card--${variant}${isClickable ? " card--clickable" : ""}${disableHover ? " card--no-hover" : ""} ${className}`.trim()}
       onClick={onClick}
+      aria-labelledby={isLabelledRegion ? titleId : undefined}
     >
-      {(icon || title) && (
-        <div className="card__header">
+      {(icon || title || actions) && (
+        <div
+          className={`card__header${actions ? " card__header--with-actions" : ""}`}
+        >
           {icon && <span className="card__icon">{icon}</span>}
-          {title && <h3 className="card__title">{title}</h3>}
+          {title && (
+            <Heading id={titleId} className="card__title">
+              {title}
+            </Heading>
+          )}
+          {actions && <div className="card__actions">{actions}</div>}
         </div>
       )}
 

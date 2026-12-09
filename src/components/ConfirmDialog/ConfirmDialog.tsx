@@ -16,6 +16,11 @@ export interface ConfirmDialogProps {
   readonly details?: { label: string; value: string }[];
   /** Optional extra content (e.g. an input field) rendered between the message and the actions */
   readonly children?: React.ReactNode;
+  /**
+   * "stack" apila varios hijos (campos de formulario, avisos) en columna con gap y alineados a
+   * la izquierda. Default: "default" (contenido tal cual, como antes).
+   */
+  readonly contentLayout?: "default" | "stack";
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
@@ -40,6 +45,7 @@ export default function ConfirmDialog({
   confirmDisabled = false,
   details,
   children,
+  contentLayout = "default",
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -85,7 +91,13 @@ export default function ConfirmDialog({
             ))}
           </dl>
         )}
-        {children && <div className="confirm-dialog__content">{children}</div>}
+        {children && (
+          <div
+            className={`confirm-dialog__content${contentLayout === "stack" ? " confirm-dialog__content--stack" : ""}`}
+          >
+            {children}
+          </div>
+        )}
         <div className="confirm-dialog__actions">
           <Button
             title={cancelLabel}

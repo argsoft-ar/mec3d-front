@@ -8,6 +8,8 @@ interface MaterialTagProps {
   size?: "sm" | "md";
   /** Color semántico; "primary" es el estilo histórico de las etiquetas de material. */
   variant?: TagVariant;
+  /** Tooltip nativo (`title`) con información extra (p. ej. el texto completo o un motivo). */
+  title?: string;
 }
 
 export default function MaterialTag({
@@ -16,10 +18,12 @@ export default function MaterialTag({
   disabled,
   size = "md",
   variant = "primary",
+  title,
 }: Readonly<MaterialTagProps>) {
   return (
     <span
       className={`material-tag material-tag--${size} material-tag--${variant}`}
+      title={title}
     >
       {label}
       {onRemove && (

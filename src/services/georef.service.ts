@@ -14,6 +14,20 @@ export function toZonaId(localidadId: string): number {
   return Number(localidadId.length > 8 ? localidadId.slice(0, 8) : localidadId);
 }
 
+/**
+ * Busca entre los ids de localidad disponibles el que corresponde a un id guardado. La API en
+ * vivo usa ids BAHRA (11 dígitos) y el respaldo del backend ids censales (8); se compara por la
+ * localidad censal (8 primeros dígitos) cuando no hay coincidencia exacta.
+ */
+export function matchLocalidadId(
+  ids: readonly string[],
+  storedId: string,
+): string | undefined {
+  if (ids.includes(storedId)) return storedId;
+  const censal = storedId.slice(0, 8);
+  return ids.find((id) => id.slice(0, 8) === censal);
+}
+
 const PROVINCIAS_KEY = "georef:provincias";
 const PROVINCIAS_TTL = 24 * 60 * 60 * 1000;
 
