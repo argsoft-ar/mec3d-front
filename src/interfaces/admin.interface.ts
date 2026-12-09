@@ -85,13 +85,10 @@ export const MAX_REFERENCIA_PAYOUT = 255;
 /** Largo máximo del texto de búsqueda de compras. */
 export const MAX_BUSQUEDA_ADMIN = 100;
 
-/** Fecha de calendario `YYYY-MM-DD` (valor de un input type="date"). */
-export type FechaISODia = string;
-
-/** Filtro por rango de fechas (inclusivo) de los listados admin. */
+/** Filtro por rango de fechas (inclusivo) de los listados admin. Fechas de calendario `YYYY-MM-DD`. */
 export interface RangoFechasFiltro {
-  desde?: FechaISODia;
-  hasta?: FechaISODia;
+  desde?: string;
+  hasta?: string;
 }
 
 /* ───────────────────────── Resumen ───────────────────────── */

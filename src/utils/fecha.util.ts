@@ -1,9 +1,9 @@
-import type { FechaISODia, RangoFechasFiltro } from "../interfaces";
+import type { RangoFechasFiltro } from "../interfaces";
 
 const FECHA_DIA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 /** true si es una fecha de calendario `YYYY-MM-DD` válida (lo que entrega un input date). */
-export function esFechaDia(value: string): value is FechaISODia {
+export function esFechaDia(value: string): value is string {
   if (!FECHA_DIA_REGEX.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return (

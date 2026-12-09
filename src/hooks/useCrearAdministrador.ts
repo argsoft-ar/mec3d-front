@@ -146,8 +146,9 @@ export function useCrearAdministrador(addToast: AddToast, onDone: () => void) {
         password: form.password,
         ...(username ? { username } : {}),
       });
+      const detalle = res.data ? `: ${res.data.email}` : "";
       addToast(
-        `Administrador creado${res.data ? `: ${res.data.email}` : ""}`,
+        `Administrador creado${detalle}`,
         "success",
       );
       setAbierto(false);

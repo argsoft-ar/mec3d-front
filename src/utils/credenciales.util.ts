@@ -5,7 +5,19 @@ export const PASSWORD_MAX = 72;
 export const EMAIL_MAX = 255;
 
 // Formato básico (el backend valida con zod): algo@dominio.tld, sin espacios.
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Equivale a /^[^\s@]+@[^\s@]+\.[^\s@]+$/ pero en tiempo lineal: esa regex
+// backtrackea de forma cuadrática en el dominio (Sonar S5852 / ReDoS).
+function esFormatoEmail(email: string): boolean {
+  const arroba = email.indexOf("@");
+  // Parte local no vacía, exactamente un "@" y ningún espacio (mismo \s de JS).
+  if (arroba <= 0 || email.includes("@", arroba + 1) || /\s/.test(email)) {
+    return false;
+  }
+  // El dominio necesita un "." que no sea ni el primer ni el último carácter.
+  const dominio = email.slice(arroba + 1);
+  const punto = dominio.indexOf(".", 1);
+  return punto !== -1 && punto < dominio.length - 1;
+}
 
 /** Mismas reglas que el backend para registro/alta de admin. */
 export function validarEmail(email: string): string | undefined {
@@ -14,7 +26,7 @@ export function validarEmail(email: string): string | undefined {
   if (limpio.length > EMAIL_MAX) {
     return `El email no puede superar los ${EMAIL_MAX} caracteres`;
   }
-  if (!EMAIL_REGEX.test(limpio)) return "Ingresá un email válido";
+  if (!esFormatoEmail(limpio)) return "Ingresá un email válido";
   return undefined;
 }
 
