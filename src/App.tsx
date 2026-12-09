@@ -1,4 +1,11 @@
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
 import {
   Home as HomeIcon,
   Compass,
@@ -31,13 +38,32 @@ import PagoResultado from "./pages/pago/PagoResultado";
 import Billetera from "./pages/billetera/Billetera";
 import ChatPage from "./pages/chat/ChatPage";
 import Profile from "./pages/profile/Profile";
-import AdminPage from "./pages/admin/AdminPage";
+import PageLoader from "./components/PageLoader/PageLoader";
 import NotificacionesProvider from "./context/NotificacionesProvider";
 import { useSession } from "./hooks/useSession";
 import { useNotificaciones } from "./hooks/useNotificaciones";
 import { puedeVerAdmin } from "./utils/admin-access.util";
 import type { NavLink } from "./types";
 import "./index.css";
+
+// Panel admin: chunks aparte (React.lazy) para que su código no llegue al bundle de no-admins.
+// Las subsecciones se suspenden dentro de AdminLayout (<Suspense> alrededor del <Outlet>).
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const AdminResumenPage = lazy(() => import("./pages/admin/AdminResumenPage"));
+const AdminComprasPage = lazy(() => import("./pages/admin/AdminComprasPage"));
+const AdminCompraDetallePage = lazy(
+  () => import("./pages/admin/AdminCompraDetallePage"),
+);
+const AdminTransferenciasPage = lazy(
+  () => import("./pages/admin/AdminTransferenciasPage"),
+);
+const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
+const AdminRevisionesPage = lazy(
+  () => import("./pages/admin/AdminRevisionesPage"),
+);
+const AdminAdministradoresPage = lazy(
+  () => import("./pages/admin/AdminAdministradoresPage"),
+);
 
 const PUBLIC_NAV_LINKS: NavLink[] = [
   { label: "Home", path: "/", icon: <HomeIcon size={18} strokeWidth={1.5} /> },
@@ -160,7 +186,29 @@ function ShellContent() {
             <Route path="/chat/:conversacionId" element={<ChatPage />} />
             <Route path="/profile/:designerName" element={<Profile />} />
             <Route element={<AdminRoute />}>
-              <Route path="/admin" element={<AdminPage />} />
+              <Route
+                path="/admin"
+                element={
+                  <Suspense fallback={<PageLoader label="Cargando panel..." />}>
+                    <AdminLayout />
+                  </Suspense>
+                }
+              >
+                <Route index element={<AdminResumenPage />} />
+                <Route path="compras" element={<AdminComprasPage />} />
+                <Route path="compras/:id" element={<AdminCompraDetallePage />} />
+                <Route
+                  path="transferencias"
+                  element={<AdminTransferenciasPage />}
+                />
+                <Route path="disputas" element={<AdminPage />} />
+                <Route path="revisiones" element={<AdminRevisionesPage />} />
+                <Route
+                  path="administradores"
+                  element={<AdminAdministradoresPage />}
+                />
+                <Route path="*" element={<Navigate to="/admin" replace />} />
+              </Route>
             </Route>
             <Route
               path="/dashboard/products/new"

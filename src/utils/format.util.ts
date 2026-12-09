@@ -38,3 +38,18 @@ export function formatDateTime(iso: string | null | undefined): string {
     timeStyle: "short",
   });
 }
+
+/** Pesos con hasta 2 decimales (p. ej. `precioAcordado`) a "$ 1.234,56". */
+export function formatPesos(pesos: number | null | undefined): string {
+  if (typeof pesos !== "number" || !Number.isFinite(pesos)) return "—";
+  return formatCentavos(Math.round(pesos * 100));
+}
+
+/** Prefijo corto de un UUID para tablas (el id completo va en el tooltip/detalle). */
+export function shortId(id: string | null | undefined): string {
+  return id ? id.slice(0, 8) : "—";
+}
+
+export function formatBoolean(value: boolean): string {
+  return value ? "Sí" : "No";
+}

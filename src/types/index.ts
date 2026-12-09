@@ -57,7 +57,9 @@ export type CardVariant =
   | "flat"
   | "spec"
   | "option"
-  | "contact";
+  | "contact"
+  /** Bloque de página sin borde/fondo: título + acciones + contenido apilado. Usar con `as="section"` y `headingLevel={2}`. */
+  | "section";
 
 // Form
 export interface SelectOption {
@@ -71,7 +73,9 @@ export type FormFieldType =
   | "number"
   | "textarea"
   | "select"
-  | "file";
+  | "file"
+  /** Fecha de calendario: el valor es `YYYY-MM-DD` (input nativo). */
+  | "date";
 
 // MEC3D Domain types
 export type { ProductCategory } from "../utils/categoria.util";
