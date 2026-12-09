@@ -185,7 +185,7 @@ export function usePaginatedList<T extends Identifiable>({
 
   const removeItem = useCallback((id: T["id"]) => {
     setState((prev) => {
-      if (!prev || !prev.items.some((item) => item.id === id)) return prev;
+      if (!prev?.items.some((item) => item.id === id)) return prev;
       return {
         ...prev,
         items: prev.items.filter((item) => item.id !== id),
