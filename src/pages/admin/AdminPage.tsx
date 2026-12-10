@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type React from "react";
 import { BadgeCheck, RefreshCw, Scale } from "lucide-react";
-import Button from "../../components/Button/Button";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import Card from "../../components/Card/Card";
 import DataTable from "../../components/DataTable/DataTable";
 import type {
   ColumnDef,
   TableAction,
 } from "../../components/DataTable/DataTable.types";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
-import MotivoDialog from "../../components/MotivoDialog/MotivoDialog";
+import PromptDialog from "../../components/PromptDialog/PromptDialog";
+import FilterPanel from "../../components/Filter/FilterPanel";
+import type { FilterField } from "../../components/Filter/FilterPanel.types";
 import FormField from "../../components/Form/FormField";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
+import type { TagListItem } from "../../components/Tag/TagList.types";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import { useToast } from "../../hooks/useToast";
@@ -37,7 +43,6 @@ import type {
   TipoMovimiento,
 } from "../../interfaces";
 import type { SelectOption } from "../../types";
-import "./AdminPage.css";
 
 const PAYOUTS_ERROR = "No se pudieron cargar los payouts pendientes";
 const DISPUTAS_ERROR = "No se pudieron cargar las disputas";
@@ -57,33 +62,25 @@ function esEstadoDisputa(value: string): value is DisputaEstadoFiltro {
 
 function renderEstadoCobro(row: PayoutPendiente): React.ReactNode {
   if (row.pagable) {
-    return <MaterialTag label="Pagable" variant="success" size="sm" />;
+    return <Tag label="Pagable" variant="success" size="sm" />;
   }
-  return (
-    <div className="admin-page__tags">
-      {row.enRetencion && row.liberableDesde && (
-        <MaterialTag
-          label={`En retención hasta ${formatDateTime(row.liberableDesde)}`}
-          variant="warning"
-          size="sm"
-        />
-      )}
-      {row.cuentaEnCooldown && row.cuentaHabilitadaDesde && (
-        <MaterialTag
-          label={`Cuenta en cooldown hasta ${formatDateTime(row.cuentaHabilitadaDesde)}`}
-          variant="warning"
-          size="sm"
-        />
-      )}
-      {!row.usuario.cuentaMercadopago && (
-        <MaterialTag
-          label="Sin cuenta configurada"
-          variant="danger"
-          size="sm"
-        />
-      )}
-    </div>
-  );
+  const items: TagListItem[] = [];
+  if (row.enRetencion && row.liberableDesde) {
+    items.push({
+      label: `En retención hasta ${formatDateTime(row.liberableDesde)}`,
+      variant: "warning",
+    });
+  }
+  if (row.cuentaEnCooldown && row.cuentaHabilitadaDesde) {
+    items.push({
+      label: `Cuenta en cooldown hasta ${formatDateTime(row.cuentaHabilitadaDesde)}`,
+      variant: "warning",
+    });
+  }
+  if (!row.usuario.cuentaMercadopago) {
+    items.push({ label: "Sin cuenta configurada", variant: "danger" });
+  }
+  return <TagList items={items} size="sm" direction="column" />;
 }
 
 const PAYOUT_COLUMNS: ColumnDef<PayoutPendiente>[] = [
@@ -136,7 +133,7 @@ const DISPUTA_COLUMNS: ColumnDef<DisputaFila>[] = [
     renderCell: (value) => {
       const visual = estadoOrdenVisual(value as EstadoOrdenFabricacion);
       return (
-        <MaterialTag label={visual.label} variant={visual.variant} size="sm" />
+        <Tag label={visual.label} variant={visual.variant} size="sm" />
       );
     },
   },
@@ -144,14 +141,8 @@ const DISPUTA_COLUMNS: ColumnDef<DisputaFila>[] = [
     key: "motivo",
     header: "Motivo",
     width: 320,
-    renderCell: (value) =>
-      typeof value === "string" ? (
-        <span className="admin-page__text" title={value}>
-          {value}
-        </span>
-      ) : (
-        "—"
-      ),
+    truncateLines: 3,
+    renderCell: (value) => (typeof value === "string" ? value : "—"),
   },
   {
     key: "abiertaEn",
@@ -164,15 +155,13 @@ const DISPUTA_COLUMNS: ColumnDef<DisputaFila>[] = [
     key: "resolucion",
     header: "Resolución",
     width: 260,
+    truncateLines: 3,
     renderCell: (value, row) =>
-      typeof value === "string" ? (
-        <span className="admin-page__text" title={row.nota ?? undefined}>
-          {resolucionDisputaLabel(value as ResolucionDisputa)}
-          {row.nota ? `: ${row.nota}` : ""}
-        </span>
-      ) : (
-        "Pendiente"
-      ),
+      typeof value === "string"
+        ? `${resolucionDisputaLabel(value as ResolucionDisputa)}${row.nota ? `: ${row.nota}` : ""}`
+        : "Pendiente",
+    cellTitle: (value, row) =>
+      typeof value === "string" ? (row.nota ?? undefined) : undefined,
   },
 ];
 
@@ -232,23 +221,27 @@ function AdminPage() {
     },
   ];
 
-  function handleEstadoDisputaChange(
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) {
-    setEstadoDisputa(
-      esEstadoDisputa(e.target.value) ? e.target.value : "abiertas",
-    );
-    disputas.resetPage();
-  }
+  const disputaFilterFields: FilterField[] = [
+    {
+      kind: "select",
+      id: "admin-disputas-estado",
+      label: "Estado",
+      value: estadoDisputa,
+      options: ESTADO_DISPUTA_OPTIONS,
+      emptyOptionLabel: null,
+      onChange: (value) => {
+        setEstadoDisputa(esEstadoDisputa(value) ? value : "abiertas");
+        disputas.resetPage();
+      },
+    },
+  ];
 
   function renderContent() {
     if (forbidden) {
       return (
-        <p className="admin-page__error" role="alert">
+        <InlineAlert variant="danger">
           Tu cuenta no tiene permisos de administrador.
-        </p>
+        </InlineAlert>
       );
     }
     if (!payouts.data && !disputas.data && !payouts.error && !disputas.error) {
@@ -257,79 +250,57 @@ function AdminPage() {
 
     return (
       <>
-        <section className="admin-page__section">
-          <div className="admin-page__section-header">
-            <h2 className="admin-page__section-title">Payouts pendientes</h2>
-          </div>
-          {payouts.error && (
-            <p className="admin-page__error" role="alert">
-              {payouts.error}
-            </p>
-          )}
-          <div
-            className={`admin-page__table${payouts.loading ? " admin-page__table--loading" : ""}`}
-            aria-busy={payouts.loading}
-          >
-            <DataTable
-              columns={PAYOUT_COLUMNS}
-              rows={payouts.data?.data ?? []}
-              actions={payoutActions}
-              pagination
-              emptyMessage="No hay payouts pendientes."
-              serverPagination={{
-                page: payouts.page,
-                rowsPerPage: payouts.limit,
-                total: payouts.data?.meta.total ?? 0,
-                onPageChange: payouts.setPage,
-                onRowsPerPageChange: payouts.setLimit,
-              }}
-            />
-          </div>
-        </section>
+        <Card
+          as="section"
+          variant="section"
+          headingLevel={2}
+          title="Payouts pendientes"
+        >
+          <DataTable
+            columns={PAYOUT_COLUMNS}
+            rows={payouts.data?.data ?? []}
+            actions={payoutActions}
+            loading={payouts.loading}
+            error={payouts.error}
+            pagination
+            emptyMessage="No hay payouts pendientes."
+            serverPagination={{
+              page: payouts.page,
+              rowsPerPage: payouts.limit,
+              total: payouts.data?.meta.total ?? 0,
+              onPageChange: payouts.setPage,
+              onRowsPerPageChange: payouts.setLimit,
+            }}
+          />
+        </Card>
 
-        <section className="admin-page__section">
-          <div className="admin-page__section-header">
-            <h2 className="admin-page__section-title">Disputas</h2>
-            <div className="admin-page__filter">
-              <FormField
-                label="Estado"
-                name="admin-disputas-estado"
-                type="select"
-                value={estadoDisputa}
-                onChange={handleEstadoDisputaChange}
-                options={ESTADO_DISPUTA_OPTIONS}
-              />
-            </div>
-          </div>
-          {disputas.error && (
-            <p className="admin-page__error" role="alert">
-              {disputas.error}
-            </p>
-          )}
-          <div
-            className={`admin-page__table${disputas.loading ? " admin-page__table--loading" : ""}`}
-            aria-busy={disputas.loading}
-          >
-            <DataTable
-              columns={DISPUTA_COLUMNS}
-              rows={disputaRows}
-              actions={disputaActions}
-              pagination
-              emptyMessage={
-                estadoDisputa === "abiertas"
-                  ? "No hay disputas abiertas."
-                  : "No hay disputas resueltas."
-              }
-              serverPagination={{
-                page: disputas.page,
-                rowsPerPage: disputas.limit,
-                total: disputas.data?.meta.total ?? 0,
-                onPageChange: disputas.setPage,
-                onRowsPerPageChange: disputas.setLimit,
-              }}
-            />
-          </div>
-        </section>
+        <Card as="section" variant="section" headingLevel={2} title="Disputas">
+          <FilterPanel
+            layout="bar"
+            fields={disputaFilterFields}
+            labels={{ heading: "Filtros de disputas" }}
+          />
+          <DataTable
+            columns={DISPUTA_COLUMNS}
+            rows={disputaRows}
+            actions={disputaActions}
+            loading={disputas.loading}
+            error={disputas.error}
+            pagination
+            emptyMessage={
+              estadoDisputa === "abiertas"
+                ? "No hay disputas abiertas."
+                : "No hay disputas resueltas."
+            }
+            serverPagination={{
+              page: disputas.page,
+              rowsPerPage: disputas.limit,
+              total: disputas.data?.meta.total ?? 0,
+              onPageChange: disputas.setPage,
+              onRowsPerPageChange: disputas.setLimit,
+            }}
+          />
+        </Card>
       </>
     );
   }
@@ -337,20 +308,22 @@ function AdminPage() {
   // Breadcrumb/Header/Layout los pone AdminLayout (subsección de /admin/*).
   return (
     <>
-      <div className="admin-page">
-        {!forbidden && (
-          <div className="admin-page__toolbar">
-            <Button
-              title="Reintentar reembolsos pendientes"
-              variant="outline"
-              icon={<RefreshCw size={16} strokeWidth={2} />}
-              loading={reintentar.loading}
-              onClick={reintentar.ejecutar}
-            />
-          </div>
-        )}
-        {renderContent()}
-      </div>
+      {!forbidden && (
+        <ButtonGroup
+          align="end"
+          items={[
+            {
+              key: "reintentar-reembolsos",
+              title: "Reintentar reembolsos pendientes",
+              variant: "outline",
+              icon: <RefreshCw size={16} strokeWidth={2} />,
+              loading: reintentar.loading,
+              onClick: reintentar.ejecutar,
+            },
+          ]}
+        />
+      )}
+      {renderContent()}
 
       <ConfirmDialog
         open={marcar.abierto}
@@ -394,7 +367,7 @@ function AdminPage() {
         />
       </ConfirmDialog>
 
-      <MotivoDialog
+      <PromptDialog
         open={resolver.abierto}
         title="Resolver disputa"
         message="Elegí cómo se resuelve y dejá una nota para auditoría. La resolución mueve fondos y no se puede cambiar después."
@@ -424,7 +397,7 @@ function AdminPage() {
           required
           fullWidth
         />
-      </MotivoDialog>
+      </PromptDialog>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </>

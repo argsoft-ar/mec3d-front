@@ -1,0 +1,94 @@
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-container) 25%,
+    var(--color-surface-container-high) 50%,
+    var(--color-surface-container) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* Formas */
+.skeleton--text {
+  height: 14px;
+}
+
+.skeleton--title {
+  height: 20px;
+}
+
+.skeleton--meta {
+  height: 16px;
+}
+
+.skeleton--media {
+  height: 190px;
+  flex-shrink: 0;
+  border-radius: 0;
+}
+
+/* Anchos */
+.skeleton--w-full {
+  width: 100%;
+}
+
+.skeleton--w-75 {
+  width: 75%;
+}
+
+.skeleton--w-60 {
+  width: 60%;
+}
+
+.skeleton--w-40 {
+  width: 40%;
+}
+
+.skeleton--w-30 {
+  width: 30%;
+}
+
+.skeleton--w-25 {
+  width: 25%;
+}
+
+/* Card placeholder */
+.skeleton-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton-card__content {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1;
+}
+
+.skeleton-card__content > .skeleton--meta {
+  margin-top: var(--space-1);
+}
+
+.skeleton-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--space-2);
+}

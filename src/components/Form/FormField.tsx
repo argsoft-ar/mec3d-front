@@ -22,6 +22,10 @@ interface FormFieldProps {
   disabled?: boolean;
   fullWidth?: boolean;
   rightElement?: React.ReactNode;
+  /** Elemento decorativo a la izquierda del input (p. ej. un ícono de búsqueda). */
+  leftElement?: React.ReactNode;
+  /** En `type="select"`, omite la opción vacía (`value: ""`): el campo siempre tiene valor. */
+  hideEmptyOption?: boolean;
   toggleable?: boolean;
   hint?: React.ReactNode;
   accept?: string;
@@ -56,6 +60,8 @@ function FormField({
   disabled = false,
   fullWidth = false,
   rightElement,
+  leftElement,
+  hideEmptyOption = false,
   toggleable = false,
   hint,
   accept,
@@ -154,7 +160,9 @@ function FormField({
           aria-invalid={!!error}
           aria-describedby={error ? errorId : undefined}
         >
-          <option value="">{placeholder ?? "Seleccioná una opción"}</option>
+          {!hideEmptyOption && (
+            <option value="">{placeholder ?? "Seleccioná una opción"}</option>
+          )}
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
@@ -165,11 +173,16 @@ function FormField({
     }
     return (
       <div className="form-field__input-wrapper">
+        {leftElement && (
+          <span className="form-field__left-element" aria-hidden="true">
+            {leftElement}
+          </span>
+        )}
         <input
           id={fieldId}
           name={name}
           type={getInputType()}
-          className={`form-field__input${toggleable || rightElement ? " form-field__input--has-right" : ""}`}
+          className={`form-field__input${toggleable || rightElement ? " form-field__input--has-right" : ""}${leftElement ? " form-field__input--has-left" : ""}`}
           value={value}
           onChange={onChange}
           onKeyDown={blockedKeys ? handleKeyDown : undefined}

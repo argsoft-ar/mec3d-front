@@ -8,9 +8,9 @@ import type { ColumnDef } from "../../components/DataTable/DataTable.types";
 import InlineAlert from "../../components/InlineAlert/InlineAlert";
 import Button from "../../components/Button/Button";
 import PageLoader from "../../components/PageLoader/PageLoader";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
-import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
-import type { MaterialTagListItem } from "../../components/MaterialTag/MaterialTagList.types";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
+import type { TagListItem } from "../../components/Tag/TagList.types";
 import type { StatItem } from "../../components/StatGroup/StatGroup.types";
 import type { SpecGridItem } from "../../components/SpecGrid/SpecGrid.types";
 import { useAdminCompraDetalle } from "../../hooks/useAdminCompraDetalle";
@@ -58,7 +58,7 @@ function resolucionRevisionTexto(r: ResolucionRevision): string {
 
 function renderEstadoPago(row: PagoAdmin) {
   const estado = estadoPagoVisual(row.estado);
-  const items: MaterialTagListItem[] = [
+  const items: TagListItem[] = [
     { label: estado.label, variant: estado.variant },
   ];
   if (row.reembolsoPendiente) {
@@ -82,7 +82,7 @@ function renderEstadoPago(row: PagoAdmin) {
     });
   }
   return (
-    <MaterialTagList
+    <TagList
       items={items}
       size="sm"
       direction="column"
@@ -151,7 +151,7 @@ const MOVIMIENTO_COLUMNS: ColumnDef<MovimientoAdmin>[] = [
     header: "Estado",
     renderCell: (_value, row) => {
       const visual = estadoMovimientoVisual(row.estado);
-      return <MaterialTag label={visual.label} variant={visual.variant} size="sm" />;
+      return <Tag label={visual.label} variant={visual.variant} size="sm" />;
     },
   },
   {
@@ -224,7 +224,7 @@ function disputaTexto(orden: OrdenAdmin): string | undefined {
 function renderDisputa(orden: OrdenAdmin) {
   const { disputa } = orden;
   if (!disputa) return "—";
-  const items: MaterialTagListItem[] = [
+  const items: TagListItem[] = [
     disputa.resolucion
       ? {
           label: resolucionDisputaLabel(disputa.resolucion),
@@ -234,7 +234,7 @@ function renderDisputa(orden: OrdenAdmin) {
       : { label: "Disputa abierta", variant: "danger", title: disputaTexto(orden) },
   ];
   return (
-    <MaterialTagList
+    <TagList
       items={items}
       size="sm"
       direction="column"
@@ -247,7 +247,7 @@ function renderRevisionOrden(orden: OrdenAdmin) {
   const { revision } = orden;
   if (revision.enRevision) {
     return (
-      <MaterialTag
+      <Tag
         label="En revisión"
         variant="danger"
         size="sm"
@@ -257,7 +257,7 @@ function renderRevisionOrden(orden: OrdenAdmin) {
   }
   if (revision.resolucion) {
     return (
-      <MaterialTag
+      <Tag
         label="Revisada"
         variant="success"
         size="sm"
@@ -275,7 +275,7 @@ const ORDEN_COLUMNS: ColumnDef<OrdenAdmin>[] = [
     header: "Estado",
     renderCell: (_value, row) => {
       const visual = estadoOrdenVisual(row.estado);
-      return <MaterialTag label={visual.label} variant={visual.variant} size="sm" />;
+      return <Tag label={visual.label} variant={visual.variant} size="sm" />;
     },
   },
   {
@@ -387,13 +387,13 @@ function buildCasoOrden(orden: OrdenAdmin): SpecGridItem[] {
       {
         label: "Resolución",
         value: disputa.resolucion ? (
-          <MaterialTag
+          <Tag
             label={resolucionDisputaLabel(disputa.resolucion)}
             variant="info"
             size="sm"
           />
         ) : (
-          <MaterialTag label="Sin resolver" variant="danger" size="sm" />
+          <Tag label="Sin resolver" variant="danger" size="sm" />
         ),
       },
       {
@@ -410,9 +410,9 @@ function buildCasoOrden(orden: OrdenAdmin): SpecGridItem[] {
       {
         label: "Revisión",
         value: revision.enRevision ? (
-          <MaterialTag label="En revisión" variant="danger" size="sm" />
+          <Tag label="En revisión" variant="danger" size="sm" />
         ) : (
-          <MaterialTag label="Revisada" variant="success" size="sm" />
+          <Tag label="Revisada" variant="success" size="sm" />
         ),
       },
       { label: "Motivo de la revisión", value: motivoRevisionLabel(revision.motivo) },

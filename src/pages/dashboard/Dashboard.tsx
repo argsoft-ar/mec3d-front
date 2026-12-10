@@ -7,38 +7,53 @@ import {
   Eye,
   Pencil,
   Trash2,
-  Info,
   Hammer,
+  FileSearch,
+  MessageSquare,
 } from "lucide-react";
 import Layout from "../../components/Layout/Layout";
+import Header from "../../components/Header/Header";
 import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
 import DataTable from "../../components/DataTable/DataTable";
 import type {
   ColumnDef,
   TableAction,
   FilterableField,
 } from "../../components/DataTable/DataTable.types";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import Grid from "../../components/Grid/Grid";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import Stat from "../../components/StatGroup/Stat";
+import Stack from "../../components/Stack/Stack";
+import StatGroup from "../../components/StatGroup/StatGroup";
+import type { StatItem } from "../../components/StatGroup/StatGroup.types";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
+import Text from "../../components/Text/Text";
 import type {
   PageFetcher,
   Product,
   PerfilCompleto,
   RolUsuario,
+  SolicitudCerrada,
 } from "../../interfaces";
 import { productService } from "../../services/product.service";
 import { usuarioService } from "../../services/usuario.service";
 import { useInfiniteList } from "../../hooks/useInfiniteList";
-import FabricanteSection from "../../components/FabricanteSection/FabricanteSection";
-import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import { useToast } from "../../hooks/useToast";
 import { useSession } from "../../hooks/useSession";
 import { useSolicitudesCerradas } from "../../hooks/useSolicitudesCerradas";
 import PageLoader from "../../components/PageLoader/PageLoader";
-import SolicitudCerradaItem from "../../components/SolicitudCerradaItem/SolicitudCerradaItem";
 import { estadoOrdenVisual } from "../../utils/estado.util";
-import "./Dashboard.css";
+import { displayNameFromEmail } from "../../utils/designer.util";
+import { formatDateTime, formatPrice } from "../../utils/format.util";
+import FabricanteSection from "./FabricanteSection";
+
+const STAT_ICON_PROPS = { size: 20, strokeWidth: 1.5 };
 
 const PRODUCT_COLUMNS: ColumnDef<Product>[] = [
   { key: "title", header: "Título", sortable: true },
@@ -54,7 +69,12 @@ const PRODUCT_COLUMNS: ColumnDef<Product>[] = [
     header: "Materiales",
     renderCell: (value) =>
       Array.isArray(value) && value.length > 0 ? (
-        <MaterialTagList items={value as string[]} max={3} size="sm" />
+        <TagList
+          items={value as string[]}
+          max={3}
+          size="sm"
+          ariaLabel="Materiales"
+        />
       ) : (
         "—"
       ),
@@ -99,6 +119,106 @@ const MIS_DISENOS_PAGE_SIZE = 24;
 const fetchMisDisenos: PageFetcher<Product> = (page, limit, signal) =>
   productService.getMine({ page, limit }, signal);
 
+function buildActivityStats(
+  totalProducts: number,
+  avgRating: number,
+  totalReviews: number,
+): StatItem[] {
+  return [
+    {
+      key: "designs",
+      label: "Mis Diseños",
+      value: String(totalProducts),
+      caption: "diseños publicados",
+      icon: <PencilRuler {...STAT_ICON_PROPS} />,
+    },
+    {
+      key: "reputation",
+      label: "Mi Reputación",
+      value: avgRating.toFixed(1),
+      caption: `sobre 5.0 (${totalReviews} reseñas)`,
+      icon: <Star {...STAT_ICON_PROPS} />,
+    },
+  ];
+}
+
+interface SolicitudCerradaRowProps {
+  readonly solicitud: SolicitudCerrada;
+  readonly onVerChat?: () => void;
+  readonly onVerDiseno: () => void;
+}
+
+/** Fila compacta de una solicitud cerrada: mapeo de dominio sobre `Card` (media al inicio). */
+function SolicitudCerradaRow({
+  solicitud,
+  onVerChat,
+  onVerDiseno,
+}: SolicitudCerradaRowProps) {
+  const estado = estadoOrdenVisual(solicitud.estado);
+  const fecha = solicitud.fechaCierre ?? solicitud.actualizadoEn;
+  return (
+    <Card
+      as="article"
+      variant="outlined"
+      size="sm"
+      disableHover
+      headingLevel={4}
+      media={
+        solicitud.disenoImagenUrl ? (
+          <img src={solicitud.disenoImagenUrl} alt="" loading="lazy" />
+        ) : (
+          <Package size={20} strokeWidth={1.5} aria-hidden="true" />
+        )
+      }
+      mediaPosition="start"
+      mediaSize="sm"
+      title={solicitud.disenoTitulo}
+      titleLines={1}
+      subtitle={
+        solicitud.compradorUsername
+          ? `Comprador: @${solicitud.compradorUsername}`
+          : undefined
+      }
+      meta={
+        <>
+          <Tag label={estado.label} variant={estado.variant} size="sm" />
+          {solicitud.precioAcordado !== null &&
+            solicitud.precioAcordado !== undefined && (
+              <Text tone="primary" weight="semibold">
+                {formatPrice(solicitud.precioAcordado)}
+              </Text>
+            )}
+          {fecha && (
+            <Text as="time" size="xs" tone="muted" dateTime={fecha}>
+              {formatDateTime(fecha)}
+            </Text>
+          )}
+        </>
+      }
+      actions={
+        <ButtonGroup gap="sm">
+          {onVerChat && (
+            <Button
+              title="Chat"
+              variant="ghost"
+              size="sm"
+              icon={<MessageSquare size={14} strokeWidth={2} />}
+              onClick={onVerChat}
+            />
+          )}
+          <Button
+            title="Ver diseño"
+            variant="outline"
+            size="sm"
+            icon={<FileSearch size={14} strokeWidth={2} />}
+            onClick={onVerDiseno}
+          />
+        </ButtonGroup>
+      }
+    />
+  );
+}
+
 function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -114,10 +234,7 @@ function Dashboard() {
 
   const { user: sessionUser, rol: sessionRol } = useSession();
   const userEmail = sessionUser?.email ?? "";
-  const displayName = userEmail
-    ? userEmail.split("@")[0].charAt(0).toUpperCase() +
-      userEmail.split("@")[0].slice(1)
-    : "Usuario";
+  const displayName = userEmail ? displayNameFromEmail(userEmail) : "Usuario";
   const [profile, setProfile] = useState<PerfilCompleto | null>(null);
   const {
     items: products,
@@ -197,83 +314,71 @@ function Dashboard() {
     },
   ];
 
-  const renderSolicitudesList = () =>
-    solicitudesCerradas.items.length === 0 ? (
-      <p className="dashboard__solicitudes-empty">
-        Todavía no tenés solicitudes cerradas
-      </p>
-    ) : (
-      <ul className="dashboard__solicitudes-list">
-        {solicitudesCerradas.items.map((s) => {
-          const estado = estadoOrdenVisual(s.estado);
-          const { conversacionId } = s;
-          return (
-            <li key={s.id}>
-              <SolicitudCerradaItem
-                titulo={s.disenoTitulo}
-                imagenUrl={s.disenoImagenUrl}
-                compradorUsername={s.compradorUsername}
-                estadoLabel={estado.label}
-                estadoVariant={estado.variant}
-                precio={s.precioAcordado}
-                fecha={s.fechaCierre ?? s.actualizadoEn}
-                onVerChat={
-                  conversacionId
-                    ? () =>
-                        navigate(`/chat/${encodeURIComponent(conversacionId)}`)
-                    : undefined
-                }
-                onVerDiseno={() =>
-                  navigate(
-                    `/fabricacion/ordenes/${encodeURIComponent(s.id)}/diseno`,
-                  )
-                }
-              />
-            </li>
-          );
-        })}
-      </ul>
-    );
-
   let solicitudesCerradasContent: ReactNode;
   if (solicitudesCerradas.loading)
-    solicitudesCerradasContent = (
-      <PageLoader label="Cargando solicitudes..." />
-    );
+    solicitudesCerradasContent = <PageLoader label="Cargando solicitudes..." />;
   else if (solicitudesCerradas.error)
     solicitudesCerradasContent = (
-      <div className="dashboard__solicitudes-error" role="alert">
-        <p>{solicitudesCerradas.error}</p>
-        <Button
-          title="Reintentar"
-          variant="outline"
-          size="sm"
-          onClick={solicitudesCerradas.refresh}
-        />
-      </div>
+      <InlineAlert
+        variant="danger"
+        actions={
+          <Button
+            title="Reintentar"
+            variant="outline"
+            size="sm"
+            onClick={solicitudesCerradas.refresh}
+          />
+        }
+      >
+        {solicitudesCerradas.error}
+      </InlineAlert>
     );
   else
     solicitudesCerradasContent = (
-      <>
-        <div className="dashboard__stat-value">{solicitudesCerradas.total}</div>
-        <p className="dashboard__stat-label">
-          solicitudes de fabricación cerradas
-        </p>
-        {renderSolicitudesList()}
-      </>
+      <Stack gap="md">
+        <Stat
+          value={solicitudesCerradas.total}
+          label="solicitudes de fabricación cerradas"
+        />
+        {solicitudesCerradas.items.length === 0 ? (
+          <EmptyState size="sm" title="Todavía no tenés solicitudes cerradas" />
+        ) : (
+          <Grid as="ul" columns={1} gap="xs">
+            {solicitudesCerradas.items.map((s) => {
+              const { conversacionId } = s;
+              return (
+                <SolicitudCerradaRow
+                  key={s.id}
+                  solicitud={s}
+                  onVerChat={
+                    conversacionId
+                      ? () =>
+                          navigate(
+                            `/chat/${encodeURIComponent(conversacionId)}`,
+                          )
+                      : undefined
+                  }
+                  onVerDiseno={() =>
+                    navigate(
+                      `/fabricacion/ordenes/${encodeURIComponent(s.id)}/diseno`,
+                    )
+                  }
+                />
+              );
+            })}
+          </Grid>
+        )}
+      </Stack>
     );
 
   return (
-    <Layout>
-      <div className="dashboard">
-        <header className="dashboard__header">
-          <div>
-            <h1 className="dashboard__title">Bienvenido, {displayName}</h1>
-            <p className="dashboard__subtitle">
-              Aquí está el resumen de tu actividad
-            </p>
-          </div>
-          <div className="dashboard__header-actions">
+    <Layout gap="lg">
+      <Header
+        title={`Bienvenido, ${displayName}`}
+        subtitle="Aquí está el resumen de tu actividad"
+        actionsPlacement="end"
+        actions={
+          <>
             {esFabricante && (
               <Button
                 title="Mis solicitudes de fabricación"
@@ -290,116 +395,91 @@ function Dashboard() {
               icon={<Package size={16} strokeWidth={1.5} />}
               onClick={() => navigate("/dashboard/products/new")}
             />
-          </div>
-        </header>
+          </>
+        }
+      />
 
-        <div className="dashboard__stats">
-          <Card
-            key="designs"
-            icon={<PencilRuler size={20} strokeWidth={1.5} />}
-            title="Mis Diseños"
-            variant="default"
-          >
-            <div className="dashboard__stat-value">{totalProducts}</div>
-            <p className="dashboard__stat-label">diseños publicados</p>
-          </Card>
-          <Card
-            key="reputation"
-            icon={<Star size={20} strokeWidth={1.5} />}
-            title="Mi Reputación"
-            variant="default"
-          >
-            <div className="dashboard__stat-value">{avgRating.toFixed(1)}</div>
-            <p className="dashboard__stat-label">
-              sobre 5.0 ({totalReviews} reseñas)
-            </p>
-          </Card>
-          {esFabricante && (
-            <Card
-              key="solicitudes-cerradas"
-              className="dashboard__stat-card--wide"
-              icon={<Hammer size={20} strokeWidth={1.5} />}
-              title="Solicitudes cerradas"
-              variant="default"
-              disableHover
-              footer={
-                <Button
-                  title="Ver todas"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate("/fabricacion/mis-solicitudes")}
-                />
-              }
-            >
-              {solicitudesCerradasContent}
-            </Card>
-          )}
-        </div>
+      <StatGroup
+        items={buildActivityStats(totalProducts, avgRating, totalReviews)}
+      />
 
-        <section className="dashboard__designs">
-          <h2 className="dashboard__section-title">Mis Diseños</h2>
-          {loadingProducts ? (
-            <PageLoader label="Cargando diseños..." />
-          ) : (
-            <>
-              {/* Scroll infinito: la tabla muestra todo lo cargado (búsqueda/orden sobre eso). */}
-              <DataTable<Product>
-                columns={PRODUCT_COLUMNS}
-                rows={products}
-                actions={productActions}
-                emptyMessage={productsError ?? "No tenés diseños publicados aún"}
-                searchable
-                filterableFields={PRODUCT_FILTERABLE_FIELDS}
+      {esFabricante && (
+        <Card
+          as="section"
+          icon={<Hammer {...STAT_ICON_PROPS} />}
+          title="Solicitudes cerradas"
+          variant="default"
+          disableHover
+          footer={
+            <Button
+              title="Ver todas"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/fabricacion/mis-solicitudes")}
+            />
+          }
+        >
+          {solicitudesCerradasContent}
+        </Card>
+      )}
+
+      <Card as="section" variant="section" headingLevel={2} title="Mis Diseños">
+        {loadingProducts ? (
+          <PageLoader label="Cargando diseños..." />
+        ) : (
+          <>
+            {/* Scroll infinito: la tabla muestra todo lo cargado (búsqueda/orden sobre eso). */}
+            <DataTable<Product>
+              columns={PRODUCT_COLUMNS}
+              rows={products}
+              actions={productActions}
+              emptyMessage={productsError ?? "No tenés diseños publicados aún"}
+              searchable
+              filterableFields={PRODUCT_FILTERABLE_FIELDS}
+            />
+            {hasMoreProducts && (
+              <PageLoader
+                ref={productsSentinelRef}
+                label="Cargando más diseños..."
               />
-              {hasMoreProducts && (
-                <PageLoader
-                  ref={productsSentinelRef}
-                  label="Cargando más diseños..."
-                />
-              )}
-              {productsError && (
+            )}
+            {productsError && (
+              <ButtonGroup align="center">
                 <Button
                   title="Reintentar"
                   variant="outline"
                   size="sm"
-                  className="dashboard__designs-retry"
                   onClick={retryProducts}
                 />
-              )}
-            </>
-          )}
-        </section>
+              </ButtonGroup>
+            )}
+          </>
+        )}
+      </Card>
 
-        <section className="dashboard__fabricante">
-          <header className="dashboard__header">
-            <div>
-              <h1 className="dashboard__title">Fabricante</h1>
-              <p className="dashboard__subtitle">
-                Configurá tus materiales y tecnologías para ofrecer tus
-                servicios de producción, con esto podrás recibir pedidos de
-                manera más eficiente y mejorar tu reputación como fabricante.
-              </p>
-            </div>
-          </header>
-          {profile?.rolPrincipal === "fabricante" && (
-            <Card
-              className="dashboard__fabricante-banner"
-              title="¡Atención!"
-              icon={<Info size={20} strokeWidth={1.5} />}
-              text="Te encuentras registrado como fabricante, aparecerás disponible para recibir pedidos, asegurate de contar con stock de materiales siempre para mantener tu reputación."
-              variant="bordered"
-              disableHover
-            />
-          )}
-          {profile && (
-            <FabricanteSection
-              profile={profile}
-              onRolChange={handleRolChange}
-              addToast={addToast}
-            />
-          )}
-        </section>
-      </div>
+      <Card
+        as="section"
+        variant="section"
+        headingLevel={2}
+        title="Fabricante"
+        text="Configurá tus materiales y tecnologías para ofrecer tus servicios de producción, con esto podrás recibir pedidos de manera más eficiente y mejorar tu reputación como fabricante."
+      >
+        {profile?.rolPrincipal === "fabricante" && (
+          <InlineAlert variant="info" title="¡Atención!" live="off">
+            Te encuentras registrado como fabricante, aparecerás disponible para
+            recibir pedidos, asegurate de contar con stock de materiales siempre
+            para mantener tu reputación.
+          </InlineAlert>
+        )}
+        {profile && (
+          <FabricanteSection
+            profile={profile}
+            onRolChange={handleRolChange}
+            addToast={addToast}
+          />
+        )}
+      </Card>
+
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Eliminar diseño"

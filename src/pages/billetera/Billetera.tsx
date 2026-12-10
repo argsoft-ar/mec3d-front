@@ -1,14 +1,17 @@
-import type React from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle, Clock, Lock } from "lucide-react";
+import { CheckCircle, Clock, Lock } from "lucide-react";
 import Layout from "../../components/Layout/Layout";
 import Header from "../../components/Header/Header";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
 import StatGroup from "../../components/StatGroup/StatGroup";
 import DataTable from "../../components/DataTable/DataTable";
 import type { ColumnDef } from "../../components/DataTable/DataTable.types";
-import FormField from "../../components/Form/FormField";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
+import FilterPanel from "../../components/Filter/FilterPanel";
+import type { FilterField } from "../../components/Filter/FilterPanel.types";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import Stack from "../../components/Stack/Stack";
+import Text from "../../components/Text/Text";
+import Tag from "../../components/Tag/Tag";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import Button from "../../components/Button/Button";
 import { useBilletera } from "../../hooks/useBilletera";
@@ -25,7 +28,6 @@ import type {
   TipoMovimiento,
 } from "../../interfaces";
 import type { SelectOption } from "../../types";
-import "./Billetera.css";
 
 const BREADCRUMB_ITEMS = [
   { label: "Inicio", path: "/" },
@@ -57,7 +59,7 @@ const COLUMNS: ColumnDef<MovimientoBilletera>[] = [
     renderCell: (value) => {
       const visual = estadoMovimientoVisual(value as EstadoMovimiento);
       return (
-        <MaterialTag label={visual.label} variant={visual.variant} size="sm" />
+        <Tag label={visual.label} variant={visual.variant} size="sm" />
       );
     },
   },
@@ -82,9 +84,9 @@ const COLUMNS: ColumnDef<MovimientoBilletera>[] = [
       if (typeof value !== "string") return "—";
       if (enRetencionHasta(value)) {
         return (
-          <span className="billetera__retention">
+          <Text tone="warning" weight="semibold">
             En retención hasta {formatDateTime(value)}
-          </span>
+          </Text>
         );
       }
       return formatDateTime(value);
@@ -108,22 +110,30 @@ function Billetera() {
 
   const resumen = data?.resumen;
 
-  function handleEstadoChange(
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) {
-    setEstado(ESTADOS_FILTRO.find((s) => s === e.target.value) ?? "");
-  }
+  const filterFields: FilterField[] = [
+    {
+      kind: "select",
+      id: "billetera-estado",
+      label: "Estado",
+      value: estado,
+      options: FILTRO_OPTIONS,
+      onChange: (value) =>
+        setEstado(ESTADOS_FILTRO.find((s) => s === value) ?? ""),
+    },
+  ];
 
   function renderContent() {
     if (!data) {
       if (error) {
         return (
-          <div className="billetera__error" role="alert">
-            <p>{error}</p>
-            <Button title="Reintentar" variant="outline" onClick={reload} />
-          </div>
+          <InlineAlert
+            variant="danger"
+            actions={
+              <Button title="Reintentar" variant="outline" onClick={reload} />
+            }
+          >
+            {error}
+          </InlineAlert>
         );
       }
       return <PageLoader label="Cargando billetera..." />;
@@ -160,66 +170,49 @@ function Billetera() {
         )}
 
         {resumen && !resumen.cuentaMercadopagoConfigurada && (
-          <output className="billetera__notice">
-            <AlertTriangle size={18} strokeWidth={1.5} aria-hidden="true" />
-            <span>
-              Todavía no configuraste tu cuenta de Mercado Pago, necesaria para
-              cobrar. <Link to="/account">Configurala en Mi Cuenta</Link>.
-            </span>
-          </output>
+          <InlineAlert variant="warning">
+            Todavía no configuraste tu cuenta de Mercado Pago, necesaria para
+            cobrar. <Link to="/account">Configurala en Mi Cuenta</Link>.
+          </InlineAlert>
         )}
 
         {resumen?.cuentaMercadopagoEnCooldown && (
-          <output className="billetera__notice">
-            <Clock size={18} strokeWidth={1.5} aria-hidden="true" />
-            <span>
-              Tu cuenta fue actualizada; los cobros se habilitan el{" "}
-              {formatDateTime(resumen.cuentaMercadopagoHabilitadaDesde)}.
-            </span>
-          </output>
+          <InlineAlert
+            variant="warning"
+            icon={<Clock size={18} strokeWidth={1.75} />}
+          >
+            Tu cuenta fue actualizada; los cobros se habilitan el{" "}
+            {formatDateTime(resumen.cuentaMercadopagoHabilitadaDesde)}.
+          </InlineAlert>
         )}
 
-        <p className="billetera__fees">
+        <Text as="p">
           Comisiones: la plataforma retiene el 10% de cada venta. Si el diseño
           se fabrica, el diseñador recibe el 3% de la ganancia del fabricante.
-        </p>
+        </Text>
 
-        <div className="billetera__filter">
-          <FormField
-            label="Estado"
-            name="billetera-estado"
-            type="select"
-            value={estado}
-            onChange={handleEstadoChange}
-            placeholder="Todos"
-            options={FILTRO_OPTIONS}
-          />
-        </div>
+        <FilterPanel layout="bar" fields={filterFields} />
 
         {error && (
-          <p className="billetera__error-inline" role="alert">
+          <Text as="p" tone="danger" role="alert">
             {error}
-          </p>
+          </Text>
         )}
 
-        <div
-          className={`billetera__table${loading ? " billetera__table--loading" : ""}`}
-          aria-busy={loading}
-        >
-          <DataTable
-            columns={COLUMNS}
-            rows={data.data}
-            pagination
-            emptyMessage="Todavía no tenés movimientos."
-            serverPagination={{
-              page,
-              rowsPerPage: limit,
-              total: data.meta.total,
-              onPageChange: setPage,
-              onRowsPerPageChange: setLimit,
-            }}
-          />
-        </div>
+        <DataTable
+          columns={COLUMNS}
+          rows={data.data}
+          loading={loading}
+          pagination
+          emptyMessage="Todavía no tenés movimientos."
+          serverPagination={{
+            page,
+            rowsPerPage: limit,
+            total: data.meta.total,
+            onPageChange: setPage,
+            onRowsPerPageChange: setLimit,
+          }}
+        />
       </>
     );
   }
@@ -232,7 +225,7 @@ function Billetera() {
         accentText="Billetera"
         subtitle="Seguí tus cobros, retenciones y pagos."
       />
-      <div className="billetera">{renderContent()}</div>
+      <Stack gap="md">{renderContent()}</Stack>
     </Layout>
   );
 }

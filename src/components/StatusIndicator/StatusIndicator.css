@@ -1,0 +1,27 @@
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-indicator--success {
+  color: var(--color-success);
+}
+
+.status-indicator--error {
+  color: var(--color-error);
+}
+
+.status-indicator--loading {
+  color: var(--color-text-muted);
+}
+
+.status-indicator__spinner {
+  animation: status-indicator-spin 0.8s linear infinite;
+}
+
+@keyframes status-indicator-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

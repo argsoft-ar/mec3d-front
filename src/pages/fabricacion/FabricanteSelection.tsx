@@ -11,39 +11,36 @@ import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
 import Header from "../../components/Header/Header";
 import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
+import Tag from "../../components/Tag/Tag";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import PageLoader from "../../components/PageLoader/PageLoader";
-import ZonaFilter from "../../components/ZonaFilter/ZonaFilter";
-import type { ZonaFilterValue } from "../../components/ZonaFilter/ZonaFilter.types";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import FilterPanel from "../../components/Filter/FilterPanel";
+import Grid from "../../components/Grid/Grid";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import Stack from "../../components/Stack/Stack";
+import TagList from "../../components/Tag/TagList";
+import Text from "../../components/Text/Text";
 import { useToast } from "../../hooks/useToast";
 import { ordenFabricacionService } from "../../services/orden-fabricacion.service";
 import { productService } from "../../services/product.service";
 import { georefService } from "../../services/georef.service";
 import { getProvinciaPrefix, getPartidoPrefix } from "../../utils/zona.util";
 import { esPlanoTecnico } from "../../utils/product.util";
-import type { FabricanteSugerido } from "../../interfaces";
-import "./FabricanteSelection.css";
+import type { FabricanteSugerido, ZonaFiltro } from "../../interfaces";
+import {
+  EMPTY_ZONA_FILTRO,
+  hasZonaFiltro,
+  useZonaFilterFields,
+} from "./useZonaFilterFields";
 
 interface LocationState {
   compraId?: string;
   material?: string | null;
 }
 
-const EMPTY_ZONA_FILTER: ZonaFilterValue = {
-  provincias: [],
-  departamentos: [],
-  localidades: [],
-};
 const ZONA_FILTER_DEBOUNCE_MS = 300;
-
-function hasZonaFilter(filter: ZonaFilterValue): boolean {
-  return (
-    filter.provincias.length > 0 ||
-    filter.departamentos.length > 0 ||
-    filter.localidades.length > 0
-  );
-}
 
 async function resolveZonaLabel(zonaId: number): Promise<string> {
   const fallback = `Zona ${zonaId}`;
@@ -87,10 +84,10 @@ function FabricanteSelection() {
   const [zonaLabels, setZonaLabels] = useState<Map<number, string>>(new Map());
   const resolvedZonasRef = useRef<Set<number>>(new Set());
   const [esPlano, setEsPlano] = useState(false);
-  const [zonaFilter, setZonaFilter] =
-    useState<ZonaFilterValue>(EMPTY_ZONA_FILTER);
+  const [zonaFilter, setZonaFilter] = useState<ZonaFiltro>(EMPTY_ZONA_FILTRO);
   const [appliedZonaFilter, setAppliedZonaFilter] =
-    useState<ZonaFilterValue>(EMPTY_ZONA_FILTER);
+    useState<ZonaFiltro>(EMPTY_ZONA_FILTRO);
+  const zona = useZonaFilterFields(zonaFilter, setZonaFilter, submitting);
 
   // Los planos no se fabrican: si el diseño lo es, se vuelve al detalle.
   useEffect(() => {
@@ -201,13 +198,13 @@ function FabricanteSelection() {
   const renderFabricantes = () => {
     if (loading) return <PageLoader />;
     if (fabricantes.length === 0) {
-      const emptyMessage = hasZonaFilter(appliedZonaFilter)
+      const emptyMessage = hasZonaFiltro(appliedZonaFilter)
         ? "Ningún fabricante coincide con las zonas elegidas. Probá ampliar o limpiar los filtros."
         : "No encontramos fabricantes disponibles para este diseño.";
-      return <p className="fabricante-selection__empty">{emptyMessage}</p>;
+      return <EmptyState size="sm" title={emptyMessage} />;
     }
     return (
-      <div className="fabricante-selection__grid">
+      <Grid minItemWidth="sm" gap="sm">
         {fabricantes.map((f) => {
           const isSelected = selected.has(f.id);
           const title = f.username || f.tagline || "Fabricante";
@@ -221,42 +218,47 @@ function FabricanteSelection() {
             <Card
               key={f.id}
               variant="contact"
+              size="sm"
+              selected={isSelected}
               title={title}
-              text={showTagline ? f.tagline! : undefined}
+              subtitle={showTagline ? f.tagline : undefined}
               onClick={() => toggle(f.id)}
-              className={`fabricante-selection__card${isSelected ? " fabricante-selection__card--selected" : ""}`}
               footer={
                 <>
-                  <span className="fabricante-selection__stat">
-                    <Star size={14} strokeWidth={2} />{" "}
+                  <Text tone="muted" icon={<Star size={14} strokeWidth={2} />}>
                     {f.puntuacion.toFixed(1)}
-                  </span>
+                  </Text>
                   {zonaLabel !== null && (
-                    <span className="fabricante-selection__stat">
-                      <MapPin size={14} strokeWidth={2} /> {zonaLabel}
-                    </span>
+                    <Text
+                      tone="muted"
+                      icon={<MapPin size={14} strokeWidth={2} />}
+                    >
+                      {zonaLabel}
+                    </Text>
                   )}
                 </>
               }
             />
           );
         })}
-      </div>
+      </Grid>
     );
   };
 
   if (!compraId) {
     return (
-      <Layout>
+      <Layout gap="md">
         <Breadcrumb items={breadcrumbItems} />
-        <p className="fabricante-selection__error">
-          No se encontró la compra asociada. Volvé a iniciar la compra desde el
-          producto.
-        </p>
-        <Button
-          title="Volver al producto"
-          variant="primary"
-          onClick={() => navigate(`/product/${id}/purchase`)}
+        <EmptyState
+          size="sm"
+          title="No se encontró la compra asociada. Volvé a iniciar la compra desde el producto."
+          actions={
+            <Button
+              title="Volver al producto"
+              variant="primary"
+              onClick={() => navigate(`/product/${id}/purchase`)}
+            />
+          }
         />
       </Layout>
     );
@@ -271,41 +273,65 @@ function FabricanteSelection() {
         subtitle="Seleccioná uno o más fabricantes para pedir presupuesto."
       />
 
-      {material && (
-        <div className="fabricante-selection__material">
-          <span>Material elegido:</span>
-          <MaterialTag label={material} />
-        </div>
-      )}
+      <Stack gap="md">
+        {material && (
+          <Stack direction="row" gap="xs">
+            <Text tone="muted">Material elegido:</Text>
+            <Tag label={material} />
+          </Stack>
+        )}
 
-      <ZonaFilter
-        value={zonaFilter}
-        onChange={setZonaFilter}
-        disabled={submitting}
-        className="fabricante-selection__zona-filter"
-      />
+        <Card
+          as="section"
+          variant="section"
+          headingLevel={2}
+          title="Filtrar por zona"
+        >
+          {zona.chips.length > 0 && (
+            <TagList
+              items={zona.chips}
+              size="sm"
+              disabled={submitting}
+              ariaLabel="Zonas seleccionadas"
+            />
+          )}
+          <FilterPanel
+            fields={zona.fields}
+            onReset={zona.clear}
+            labels={{ heading: "Filtrar por zona" }}
+          />
+          <Text size="xs" tone="muted">
+            Departamentos y localidades son opcionales para acotar la búsqueda.
+          </Text>
+          {zona.error && (
+            <InlineAlert variant="danger" size="small">
+              {zona.error}
+            </InlineAlert>
+          )}
+        </Card>
 
-      {selected.size > 0 && (
-        <p className="fabricante-selection__counter" aria-live="polite">
-          {selected.size === 1
-            ? "1 fabricante seleccionado"
-            : `${selected.size} fabricantes seleccionados`}
-          {selectedOutOfList > 0 &&
-            ` (${selectedOutOfList} fuera de los filtros actuales)`}
-        </p>
-      )}
+        {selected.size > 0 && (
+          <Text as="p" weight="medium" role="status">
+            {selected.size === 1
+              ? "1 fabricante seleccionado"
+              : `${selected.size} fabricantes seleccionados`}
+            {selectedOutOfList > 0 &&
+              ` (${selectedOutOfList} fuera de los filtros actuales)`}
+          </Text>
+        )}
 
-      {renderFabricantes()}
+        {renderFabricantes()}
 
-      <div className="fabricante-selection__actions">
-        <Button
-          title={`Solicitar cotización (${selected.size})`}
-          variant="primary"
-          disabled={selected.size === 0}
-          loading={submitting}
-          onClick={handleSubmit}
-        />
-      </div>
+        <ButtonGroup align="end">
+          <Button
+            title={`Solicitar cotización (${selected.size})`}
+            variant="primary"
+            disabled={selected.size === 0}
+            loading={submitting}
+            onClick={handleSubmit}
+          />
+        </ButtonGroup>
+      </Stack>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </Layout>

@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router-dom";
-import { Eraser } from "lucide-react";
 import DataTable from "../../components/DataTable/DataTable";
 import type { ColumnDef } from "../../components/DataTable/DataTable.types";
 import Button from "../../components/Button/Button";
-import FormField from "../../components/Form/FormField";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
-import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
+import FilterPanel from "../../components/Filter/FilterPanel";
+import type { FilterField } from "../../components/Filter/FilterPanel.types";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
 import { useAdminCompras } from "../../hooks/useAdminCompras";
 import {
   ESTADO_COMPRA_OPTIONS,
@@ -17,12 +17,12 @@ import {
 } from "../../utils/estado.util";
 import { formatCentavos, formatDateTime, shortId } from "../../utils/format.util";
 import type { CompraAdmin } from "../../interfaces";
-import type { MaterialTagListItem } from "../../components/MaterialTag/MaterialTagList.types";
+import type { TagListItem } from "../../components/Tag/TagList.types";
 import { compraDetallePath } from "./admin-secciones";
 
 function renderEstados(row: CompraAdmin) {
   const compra = estadoCompraVisual(row.estado);
-  const items: MaterialTagListItem[] = [
+  const items: TagListItem[] = [
     { label: compra.label, variant: compra.variant, title: "Estado de la compra" },
   ];
   if (row.ultimoPago) {
@@ -42,7 +42,7 @@ function renderEstados(row: CompraAdmin) {
     });
   }
   return (
-    <MaterialTagList
+    <TagList
       items={items}
       size="sm"
       direction="column"
@@ -70,7 +70,7 @@ const COLUMNS: ColumnDef<CompraAdmin>[] = [
     key: "tipo",
     header: "Tipo",
     renderCell: (_value, row) => (
-      <MaterialTag label={tipoCompraLabel(row.tipo)} variant="neutral" size="sm" />
+      <Tag label={tipoCompraLabel(row.tipo)} variant="neutral" size="sm" />
     ),
   },
   {
@@ -117,84 +117,77 @@ function AdminComprasPage() {
   const navigate = useNavigate();
   const compras = useAdminCompras();
 
+  const filterFields: FilterField[] = [
+    {
+      kind: "search",
+      id: "admin-compras-q",
+      label: "Buscar",
+      placeholder: "Buscar por email, diseñador o diseño",
+      value: compras.q,
+      onChange: compras.setQ,
+      clearable: true,
+    },
+    {
+      kind: "select",
+      id: "admin-compras-estado",
+      label: "Estado",
+      value: compras.estado,
+      options: ESTADO_COMPRA_OPTIONS,
+      onChange: compras.setEstado,
+    },
+    {
+      kind: "select",
+      id: "admin-compras-tipo",
+      label: "Tipo",
+      value: compras.tipo,
+      options: TIPO_COMPRA_OPTIONS,
+      onChange: compras.setTipo,
+    },
+    {
+      kind: "date-range",
+      id: "admin-compras-fecha",
+      from: { label: "Desde", value: compras.desde, onChange: compras.setDesde },
+      to: { label: "Hasta", value: compras.hasta, onChange: compras.setHasta },
+      error: compras.rangoError,
+    },
+  ];
+
   return (
-    <DataTable
-      ariaLabel="Compras"
-      columns={COLUMNS}
-      rows={compras.data?.data ?? []}
-      loading={compras.loading}
-      loadingMessage="Cargando compras..."
-      error={compras.error}
-      errorAction={
-        <Button title="Reintentar" variant="outline" onClick={compras.reload} />
-      }
-      emptyMessage={
-        compras.hayFiltros
-          ? "No hay compras que coincidan con los filtros."
-          : "Todavía no hay compras."
-      }
-      serverSearch={{
-        value: compras.q,
-        onChange: compras.setQ,
-        placeholder: "Buscar por email, diseñador o diseño",
-        ariaLabel: "Buscar compras",
-      }}
-      serverFilters={[
-        {
-          key: "admin-compras-estado",
-          label: "Estado",
-          value: compras.estado,
-          options: ESTADO_COMPRA_OPTIONS,
-          onChange: compras.setEstado,
-        },
-        {
-          key: "admin-compras-tipo",
-          label: "Tipo",
-          value: compras.tipo,
-          options: TIPO_COMPRA_OPTIONS,
-          onChange: compras.setTipo,
-        },
-      ]}
-      toolbarActions={
-        <>
-          <FormField
-            label="Desde"
-            name="admin-compras-desde"
-            type="date"
-            value={compras.desde}
-            max={compras.hasta || undefined}
-            onChange={(e) => compras.setDesde(e.target.value)}
-          />
-          <FormField
-            label="Hasta"
-            name="admin-compras-hasta"
-            type="date"
-            value={compras.hasta}
-            min={compras.desde || undefined}
-            onChange={(e) => compras.setHasta(e.target.value)}
-            error={compras.rangoError}
-          />
-          <Button
-            title="Limpiar filtros"
-            variant="ghost"
-            size="sm"
-            icon={<Eraser size={16} strokeWidth={2} />}
-            disabled={!compras.hayFiltros}
-            onClick={compras.limpiarFiltros}
-          />
-        </>
-      }
-      onRowClick={(row) => navigate(compraDetallePath(row.id))}
-      getRowActionLabel={(row) => `Ver detalle de la compra ${shortId(row.id)}`}
-      pagination
-      serverPagination={{
-        page: compras.page,
-        rowsPerPage: compras.limit,
-        total: compras.data?.meta.total ?? 0,
-        onPageChange: compras.setPage,
-        onRowsPerPageChange: compras.setLimit,
-      }}
-    />
+    <>
+      <FilterPanel
+        layout="bar"
+        fields={filterFields}
+        labels={{ heading: "Filtros de compras" }}
+        onReset={compras.limpiarFiltros}
+        hasActiveFilters={compras.hayFiltros}
+      />
+      <DataTable
+        ariaLabel="Compras"
+        columns={COLUMNS}
+        rows={compras.data?.data ?? []}
+        loading={compras.loading}
+        loadingMessage="Cargando compras..."
+        error={compras.error}
+        errorAction={
+          <Button title="Reintentar" variant="outline" onClick={compras.reload} />
+        }
+        emptyMessage={
+          compras.hayFiltros
+            ? "No hay compras que coincidan con los filtros."
+            : "Todavía no hay compras."
+        }
+        onRowClick={(row) => navigate(compraDetallePath(row.id))}
+        getRowActionLabel={(row) => `Ver detalle de la compra ${shortId(row.id)}`}
+        pagination
+        serverPagination={{
+          page: compras.page,
+          rowsPerPage: compras.limit,
+          total: compras.data?.meta.total ?? 0,
+          onPageChange: compras.setPage,
+          onRowsPerPageChange: compras.setLimit,
+        }}
+      />
+    </>
   );
 }
 

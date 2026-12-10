@@ -1,13 +1,14 @@
 import {
   MAX_PRODUCT_QUERY_LENGTH,
   MIN_PRODUCT_QUERY_LENGTH,
+  type ProductFilterSortBy,
+  type ProductFilterState,
   type ProductListParams,
   type ProductSortBy,
 } from "../interfaces";
-import type { FilterState } from "../components/Filter/FilterPanel.types";
 
 /** El panel usa "relevance" como orden por defecto; el backend lo llama "recientes". */
-const SORT_BY_MAP: Record<FilterState["sortBy"], ProductSortBy> = {
+const SORT_BY_MAP: Record<ProductFilterSortBy, ProductSortBy> = {
   relevance: "recientes",
   price_asc: "price_asc",
   price_desc: "price_desc",
@@ -30,7 +31,7 @@ function parsePrice(raw: string): number | undefined {
  * si el usuario cargó mínimo > máximo.
  */
 export function buildProductListParams(
-  filters: FilterState,
+  filters: ProductFilterState,
   categoria?: string,
 ): ProductListParams {
   const params: ProductListParams = {};

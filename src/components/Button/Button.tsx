@@ -1,20 +1,6 @@
-import type React from "react";
-import type { ButtonVariant, ButtonSize } from "../../types";
+import { Link } from "react-router-dom";
+import type { ButtonProps } from "./Button.types";
 import "./Button.css";
-
-interface ButtonProps {
-  title?: string;
-  icon?: React.ReactNode;
-  iconPosition?: "left" | "right";
-  onClick?: () => void;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  fullWidth?: boolean;
-  disabled?: boolean;
-  loading?: boolean;
-  type?: "button" | "submit" | "reset";
-  className?: string;
-}
 
 function Button({
   title,
@@ -28,6 +14,7 @@ function Button({
   loading = false,
   type = "button",
   className = "",
+  to,
 }: Readonly<ButtonProps>) {
   const classes = [
     "btn",
@@ -35,18 +22,14 @@ function Button({
     `btn--${size}`,
     fullWidth ? "btn--full" : "",
     loading ? "btn--loading" : "",
+    to ? "btn--link" : "",
     className,
   ]
     .filter(Boolean)
     .join(" ");
 
-  return (
-    <button
-      type={type}
-      className={classes}
-      onClick={onClick}
-      disabled={disabled || loading}
-    >
+  const content = (
+    <>
       {loading && <span className="btn__spinner" aria-hidden="true" />}
       {!loading && icon && iconPosition === "left" && (
         <span className="btn__icon btn__icon--left">{icon}</span>
@@ -55,6 +38,25 @@ function Button({
       {!loading && icon && iconPosition === "right" && (
         <span className="btn__icon btn__icon--right">{icon}</span>
       )}
+    </>
+  );
+
+  if (to && !disabled && !loading) {
+    return (
+      <Link to={to} className={classes} onClick={onClick}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type={type}
+      className={classes}
+      onClick={onClick}
+      disabled={disabled || loading}
+    >
+      {content}
     </button>
   );
 }

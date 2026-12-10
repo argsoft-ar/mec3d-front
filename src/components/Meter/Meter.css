@@ -1,0 +1,70 @@
+.meter {
+  --meter-color: var(--color-info);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.meter__track {
+  height: 4px;
+  background: var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.meter__fill {
+  width: 0;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  background-color: var(--meter-color);
+  transition:
+    width var(--transition-base),
+    background-color var(--transition-base);
+}
+
+.meter__label {
+  font-size: var(--font-size-xs);
+  color: var(--meter-color);
+  text-align: end;
+}
+
+/* Tonos */
+.meter--danger {
+  --meter-color: var(--color-danger);
+}
+
+.meter--warning {
+  --meter-color: var(--color-warning);
+}
+
+.meter--success {
+  --meter-color: var(--color-success);
+}
+
+.meter--info {
+  --meter-color: var(--color-info);
+}
+
+/* Relleno */
+.meter--w-25 .meter__fill {
+  width: 25%;
+}
+
+.meter--w-50 .meter__fill {
+  width: 50%;
+}
+
+.meter--w-75 .meter__fill {
+  width: 75%;
+}
+
+.meter--w-100 .meter__fill {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter__fill {
+    transition: none;
+  }
+}

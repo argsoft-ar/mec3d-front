@@ -112,6 +112,20 @@
   padding-right: 2.75rem;
 }
 
+.form-field__input--has-left {
+  padding-left: 2.75rem;
+}
+
+.form-field__left-element {
+  position: absolute;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  pointer-events: none;
+  line-height: 0;
+}
+
 .form-field__right-element {
   position: absolute;
   right: 0.75rem;
@@ -147,7 +161,7 @@
 }
 
 .form-field__file-success-icon {
-  color: var(--color-success, #22c55e);
+  color: var(--color-success);
   flex-shrink: 0;
 }
 
@@ -158,4 +172,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 260px;
+}
+
+/* Layout inline (Form.layout="inline"): campo(s) + acción en una fila */
+.form--inline {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.form--inline > .form-field {
+  flex: 1;
 }
