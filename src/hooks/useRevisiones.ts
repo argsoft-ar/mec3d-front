@@ -21,7 +21,7 @@ function useRevisiones<T>(
   nombre: string,
   fallbackError: string,
 ) {
-  const [estado, setEstadoRaw] = useState<RevisionEstadoFiltro>("pendientes");
+  const [estado, setEstado] = useState<RevisionEstadoFiltro>("pendientes");
 
   const fetcher = useCallback(
     (params: AdminListParams) => listar(params, estado),
@@ -33,13 +33,13 @@ function useRevisiones<T>(
     fallbackError,
   );
 
-  const setEstado = useCallback(
+  const changeEstado = useCallback(
     (value: string) =>
-      setEstadoRaw(esRevisionEstado(value) ? value : "pendientes"),
+      setEstado(esRevisionEstado(value) ? value : "pendientes"),
     [],
   );
 
-  return { ...lista, estado, setEstado };
+  return { ...lista, estado, setEstado: changeEstado };
 }
 
 /** GET /admin/revisiones/pagos (pendientes/resueltas). */

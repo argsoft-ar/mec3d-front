@@ -120,7 +120,7 @@ const MOVIMIENTO_COLUMNS: ColumnDef<MovimientoPendienteVendedor>[] = [
     header: "Compra",
     width: 100,
     renderCell: (value) => shortId(String(value)),
-    cellTitle: (value) => String(value),
+    cellTitle: String,
   },
   {
     key: "liberadoEn",

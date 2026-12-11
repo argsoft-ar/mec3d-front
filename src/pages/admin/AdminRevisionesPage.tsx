@@ -89,7 +89,7 @@ const PAGO_COLUMNS: ColumnDef<RevisionPago>[] = [
     header: "Pago",
     width: 100,
     renderCell: (value) => shortId(String(value)),
-    cellTitle: (value) => String(value),
+    cellTitle: String,
   },
   {
     key: "motivo",
@@ -147,7 +147,7 @@ const ORDEN_COLUMNS: ColumnDef<RevisionOrden>[] = [
     header: "Orden",
     width: 100,
     renderCell: (value) => shortId(String(value)),
-    cellTitle: (value) => String(value),
+    cellTitle: String,
   },
   {
     key: "motivo",

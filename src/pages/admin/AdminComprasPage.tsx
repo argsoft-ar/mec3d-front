@@ -57,7 +57,7 @@ const COLUMNS: ColumnDef<CompraAdmin>[] = [
     header: "Compra",
     width: 100,
     renderCell: (value) => shortId(String(value)),
-    cellTitle: (value) => String(value),
+    cellTitle: String,
   },
   {
     key: "fecha",

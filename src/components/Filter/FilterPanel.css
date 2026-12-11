@@ -178,13 +178,6 @@
   float: left;
   width: 100%;
   padding: 0;
-  margin-bottom: var(--space-1);
-}
-
-.filter-panel__fieldset::after {
-  content: "";
-  display: table;
-  clear: both;
 }
 
 /* ── Stars ───────────────────────────────────────────────────────────── */
