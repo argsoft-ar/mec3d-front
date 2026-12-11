@@ -1,0 +1,75 @@
+.stack {
+  display: flex;
+  min-width: 0;
+}
+
+.stack--column {
+  flex-direction: column;
+}
+
+.stack--row {
+  flex-direction: row;
+}
+
+.stack--wrap {
+  flex-wrap: wrap;
+}
+
+/* Gap */
+.stack--gap-xs {
+  gap: var(--space-2);
+}
+
+.stack--gap-sm {
+  gap: var(--space-3);
+}
+
+.stack--gap-md {
+  gap: var(--space-4);
+}
+
+.stack--gap-lg {
+  gap: var(--space-6);
+}
+
+.stack--gap-xl {
+  gap: var(--space-8);
+}
+
+/* Align */
+.stack--align-start {
+  align-items: flex-start;
+}
+
+.stack--align-center {
+  align-items: center;
+}
+
+.stack--align-end {
+  align-items: flex-end;
+}
+
+.stack--align-stretch {
+  align-items: stretch;
+}
+
+.stack--align-baseline {
+  align-items: baseline;
+}
+
+/* Justify */
+.stack--justify-start {
+  justify-content: flex-start;
+}
+
+.stack--justify-center {
+  justify-content: center;
+}
+
+.stack--justify-end {
+  justify-content: flex-end;
+}
+
+.stack--justify-between {
+  justify-content: space-between;
+}

@@ -2,23 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { RotateCw } from "lucide-react";
 import Layout from "../../components/Layout/Layout";
-import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
-import DesignerHeroCard from "../../components/DesignerHeroCard/DesignerHeroCard";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
-import ProductCard from "../../components/ProductCard/ProductCard";
-import ProductCardSkeleton from "../../components/ProductCard/ProductCardSkeleton";
+import Card from "../../components/Card/Card";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import Grid from "../../components/Grid/Grid";
+import SkeletonCard from "../../components/Skeleton/SkeletonCard";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import { productService } from "../../services/product.service";
 import { getErrorMessage, isNotFoundError } from "../../services/http.client";
 import { useInfiniteList } from "../../hooks/useInfiniteList";
-import type {
-  DesignerResumen,
-  PageFetcher,
-  Product,
-} from "../../interfaces";
+import type { DesignerResumen, PageFetcher, Product } from "../../interfaces";
 import type { BreadcrumbItem } from "../../components/Breadcrumb/Breadcrumb";
-import "./Profile.css";
+import DesignerSummaryCard from "../shared/DesignerSummaryCard";
+import ProductCatalogCard from "../shared/ProductCatalogCard";
 
 const PAGE_SIZE = 12;
 const SKELETON_COUNT = 6;
@@ -105,7 +103,7 @@ function Profile() {
   if (!resumen) {
     return (
       <Layout>
-        <p>{current.error ?? NOT_FOUND_MESSAGE}</p>
+        <EmptyState size="lg" title={current.error ?? NOT_FOUND_MESSAGE} />
       </Layout>
     );
   }
@@ -121,7 +119,6 @@ function Profile() {
       title="Reintentar"
       variant="outline"
       size="sm"
-      className="profile__retry"
       icon={<RotateCw size={16} strokeWidth={1.5} />}
       onClick={retry}
     />
@@ -130,73 +127,66 @@ function Profile() {
   const renderProducts = () => {
     if (loadingProducts) {
       return (
-        <div className="profile__grid">
-          <ProductCardSkeleton count={SKELETON_COUNT} />
-        </div>
+        <Grid>
+          <SkeletonCard count={SKELETON_COUNT} />
+        </Grid>
       );
     }
     if (products.length === 0) {
       return (
-        <div className="profile__empty">
-          <p className="profile__empty-title">
-            {productsError ?? "Este diseñador todavía no publicó diseños."}
-          </p>
-          {productsError && retryButton}
-        </div>
+        <EmptyState
+          size="lg"
+          title={productsError ?? "Este diseñador todavía no publicó diseños."}
+          actions={productsError ? retryButton : undefined}
+        />
       );
     }
     return (
       <>
-        <div className="profile__grid">
+        <Grid>
           {products.map((p) => (
-            <ProductCard
+            <ProductCatalogCard
               key={p.id}
-              imageUrl={p.imageUrl}
-              title={p.title}
-              description={p.description}
-              rating={p.rating}
-              downloads={p.downloads}
-              price={p.price}
-              tecnologia={p.tecnologia}
-              materiales={p.materiales}
-              onClick={() => navigate(`/product/${p.id}`)}
+              product={p}
+              onOpen={() => navigate(`/product/${p.id}`)}
             />
           ))}
           {hasMore && (
-            <ProductCardSkeleton
+            <SkeletonCard
               ref={sentinelRef}
               count={loadingMore ? SKELETON_MORE_COUNT : 1}
             />
           )}
-        </div>
-        {productsError && retryButton}
+        </Grid>
+        {productsError && (
+          <ButtonGroup align="center">{retryButton}</ButtonGroup>
+        )}
       </>
     );
   };
 
   return (
-    <Layout>
-      <div className="profile">
-        <Breadcrumb items={breadcrumbItems} />
+    <Layout gap="lg">
+      <Breadcrumb items={breadcrumbItems} />
 
-        <Card variant="default" disableHover>
-          <DesignerHeroCard
-            initials={designer.initials}
-            name={designer.name}
-            tagline={designer.tagline}
-            stats={{
-              designs: resumen.totalDisenos,
-              downloads: resumen.totalDescargas,
-              avgRating: resumen.ratingPromedio,
-            }}
-          />
-        </Card>
+      <DesignerSummaryCard
+        designer={designer}
+        headingLevel={1}
+        totals={{
+          designs: resumen.totalDisenos,
+          downloads: resumen.totalDescargas,
+          avgRating: resumen.ratingPromedio,
+        }}
+      />
 
-        <section className="profile__section">
-          <h2 className="profile__section-title">Diseños de {designer.name}</h2>
-          {renderProducts()}
-        </section>
-      </div>
+      <Card
+        as="section"
+        variant="section"
+        headingLevel={2}
+        title={`Diseños de ${designer.name}`}
+      >
+        {renderProducts()}
+      </Card>
     </Layout>
   );
 }

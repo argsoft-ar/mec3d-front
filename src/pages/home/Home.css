@@ -1,57 +1,11 @@
-/* Hero */
-.home-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-5);
-  padding: var(--space-8) 0 var(--space-12);
-}
-
-.home-hero__title {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-  line-height: 1.2;
-}
-
-.home-hero__accent {
-  color: var(--color-primary);
-}
-
-.home-hero__subtitle {
-  font-size: var(--font-size-base);
-  color: var(--color-text-secondary);
-  max-width: 560px;
-  line-height: 1.7;
-}
-
-.home-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-/* Section title */
-.home-section-title {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-2);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin-bottom: var(--space-5);
-}
-
-/* Categories grid */
-.home-categories__grid {
-  display: grid;
+/* Grilla de categorías de Home: layout único de la página (2 destacadas + resto),
+   tarjetas con el ícono como marca de agua. El resto de la página usa primitivos. */
+.grid.home-categories {
   grid-template-columns: repeat(2, 1fr);
   gap: var(--space-4);
 }
 
-/* Card layout overrides scoped to categories grid */
-.home-categories__grid .card {
+.home-categories .card {
   position: relative;
   overflow: hidden;
   padding: var(--space-6) var(--space-4);
@@ -63,14 +17,12 @@
     border-color var(--transition-base);
 }
 
-.home-categories__grid .card:hover {
+.home-categories .card:hover {
   box-shadow: var(--glow-primary);
   border-color: var(--color-border);
 }
 
-.home-categories__grid .card__header {
-  position: relative;
-  z-index: 1;
+.home-categories .card__header {
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
@@ -78,11 +30,13 @@
   margin-bottom: var(--space-2);
 }
 
-.home-categories__grid .card__title {
-  text-align: left;
+/* El ícono se posiciona respecto de la card; el título queda por encima */
+.home-categories .card__heading {
+  position: relative;
+  z-index: 1;
 }
 
-.home-categories__grid .card__text {
+.home-categories .card__text {
   position: relative;
   z-index: 1;
   text-align: left;
@@ -90,8 +44,8 @@
   color: var(--color-text-muted);
 }
 
-/* Icon watermark */
-.home-category-icon {
+/* Ícono como marca de agua */
+.home-categories .card__icon {
   position: absolute;
   right: -16px;
   bottom: -16px;
@@ -109,33 +63,30 @@
     transform var(--transition-base);
 }
 
-.home-category-icon svg {
+.home-categories .card__icon svg {
   width: 100%;
   height: 100%;
 }
 
-/* Card hover overrides */
-.home-categories__grid .card--clickable:hover {
+.home-categories .card--clickable:hover {
   border-color: var(--color-primary);
-  box-shadow:
-    0 8px 24px rgba(0, 109, 55, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--glow-primary);
   transform: translateY(-2px);
 }
 
-.home-categories__grid .card--clickable:hover .home-category-icon {
+.home-categories .card--clickable:hover .card__icon {
   opacity: 0.15;
   transform: scale(1.1) rotate(-6deg);
 }
 
-/* Featured cards (first two) */
-.home-categories__grid .home-category-card:nth-child(1),
-.home-categories__grid .home-category-card:nth-child(2) {
+/* Destacadas (las dos primeras) */
+.home-categories .home-categories__card:nth-child(1),
+.home-categories .home-categories__card:nth-child(2) {
   padding: var(--space-8) var(--space-6);
 }
 
-.home-categories__grid .home-category-card:nth-child(1) .home-category-icon,
-.home-categories__grid .home-category-card:nth-child(2) .home-category-icon {
+.home-categories .home-categories__card:nth-child(1) .card__icon,
+.home-categories .home-categories__card:nth-child(2) .card__icon {
   width: 140px;
   height: 140px;
   right: -24px;
@@ -143,135 +94,48 @@
   opacity: 0.1;
 }
 
-/* Last card when the grid has an odd remainder: full row */
-.home-categories__grid .home-category-card:last-child:nth-child(odd) {
+/* Última tarjeta con resto impar: fila completa */
+.home-categories .home-categories__card:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 
 @media (min-width: 640px) {
-  .home-categories__grid {
+  .grid.home-categories {
     grid-template-columns: repeat(3, 1fr);
     gap: var(--space-5);
   }
 
-  .home-categories__grid .home-category-card:last-child:nth-child(odd) {
+  .home-categories .home-categories__card:last-child:nth-child(odd) {
     grid-column: auto;
   }
 }
 
-/* Services section */
-.home-services {
-  margin-top: var(--space-12);
+@media (min-width: 1024px) {
+  .grid.home-categories {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .home-categories .home-categories__card:nth-child(1),
+  .home-categories .home-categories__card:nth-child(2) {
+    grid-column: span 2;
+  }
+
+  /* 2 destacadas + 7 restantes en 4 columnas: la última completa la fila */
+  .home-categories .home-categories__card:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
 }
 
-.home-services__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-}
-
-.home-services__grid .card {
+/* "¿Por qué MEC3D?": realce al pasar el mouse */
+.home-services .card {
   transition:
     box-shadow var(--transition-base),
     transform var(--transition-base),
     border-color var(--transition-base);
 }
 
-.home-services__grid .card:hover {
+.home-services .card:hover {
   box-shadow: var(--glow-primary);
   border-color: var(--color-primary);
   transform: translateY(-2px);
-}
-
-.home-service-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  background-color: var(--color-surface);
-}
-
-.home-service-card__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  background-color: var(--color-surface-alt);
-  border-radius: var(--radius-md);
-  color: var(--color-primary);
-}
-
-.home-service-card__title {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.home-service-card__description {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-  margin: 0;
-}
-
-@media (min-width: 640px) {
-  .home-services__grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* Featured products section */
-.home-featured {
-  margin-top: var(--space-12);
-  margin-bottom: var(--space-12);
-}
-
-.home-featured__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-5);
-}
-
-@media (min-width: 480px) {
-  .home-featured__grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .home-featured__grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-@media (min-width: 768px) {
-  .home-hero__title {
-    font-size: var(--font-size-3xl);
-  }
-}
-
-@media (min-width: 1024px) {
-  .home-categories__grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-5);
-  }
-
-  .home-categories__grid .home-category-card:nth-child(1),
-  .home-categories__grid .home-category-card:nth-child(2) {
-    grid-column: span 2;
-  }
-
-  .home-categories__grid .home-category-card:nth-child(3),
-  .home-categories__grid .home-category-card:nth-child(4),
-  .home-categories__grid .home-category-card:nth-child(5),
-  .home-categories__grid .home-category-card:nth-child(6) {
-    grid-column: span 1;
-  }
-
-  /* 2 destacadas + 7 restantes en 4 columnas: la última completa la fila */
-  .home-categories__grid .home-category-card:last-child:nth-child(odd) {
-    grid-column: span 2;
-  }
 }

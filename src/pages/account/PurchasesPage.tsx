@@ -3,10 +3,18 @@ import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout/Layout";
 import Header from "../../components/Header/Header";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
-import PurchaseCard from "../../components/PurchaseCard/PurchaseCard";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import Card from "../../components/Card/Card";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import Grid from "../../components/Grid/Grid";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import Stack from "../../components/Stack/Stack";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
+import Text from "../../components/Text/Text";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
-import CodigoEntregaDialog from "../../components/CodigoEntregaDialog/CodigoEntregaDialog";
-import MotivoDialog from "../../components/MotivoDialog/MotivoDialog";
+import CodigoEntregaDialog from "../shared/CodigoEntregaDialog";
+import PromptDialog from "../../components/PromptDialog/PromptDialog";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import { useToast } from "../../hooks/useToast";
@@ -20,22 +28,14 @@ import { getErrorMessage } from "../../services/http.client";
 import { ordenFabricacionService } from "../../services/orden-fabricacion.service";
 import { MAX_MOTIVO_DISPUTA } from "../../interfaces";
 import type { MisComprasItem } from "../../interfaces";
-import type { PurchaseDeliveryStage } from "../../components/PurchaseCard/PurchaseCard.types";
-import "./PurchasesPage.css";
+import { AVISO_EN_DISPUTA } from "../../utils/estado.util";
+import { buildPurchaseCardModel } from "./purchaseCard.model";
 
 const BREADCRUMB_ITEMS = [
   { label: "Inicio", path: "/" },
   { label: "Mi Cuenta", path: "/account" },
   { label: "Mis Compras" },
 ];
-
-function deliveryStageFor(item: MisComprasItem): PurchaseDeliveryStage {
-  if (item.ordenFabricacionEstado === "completado") return "completado";
-  if (item.ordenFabricacionEstado === "en_disputa") return "en_disputa";
-  if (item.ordenFabricacionEstado === "confirmada") return "confirmada";
-  if (item.ordenFabricacionEstado === "trato_cerrado") return "trato_cerrado";
-  return "none";
-}
 
 function PurchasesPage() {
   const navigate = useNavigate();
@@ -144,45 +144,90 @@ function PurchasesPage() {
   const renderPurchases = () => {
     if (loading) return <PageLoader />;
     if (purchases.length === 0) {
-      return <p className="purchases-page__empty">Todavía no tenés compras.</p>;
+      return <EmptyState size="sm" title="Todavía no tenés compras." />;
     }
     return (
-      <div className="purchases-page__list">
-        {purchases.map((item) => (
-          <PurchaseCard
-            key={item.id}
-            imageUrl={item.diseno.imagenUrl ?? ""}
-            title={item.diseno.titulo}
-            format={item.diseno.formato ?? ""}
-            material={item.material}
-            pricePaid={item.precioPagado}
-            tipo={item.tipo}
-            estadoCompra={item.estado}
-            deliveryStage={deliveryStageFor(item)}
-            downloading={downloadingId === item.id}
-            paying={payingId === item.id}
-            cancelando={cancelacion.cancelandoId === item.id}
-            eliminando={ocultacion.ocultandoId === item.id}
-            onDownload={() => handleDownload(item)}
-            onPagar={() => handlePagar(item)}
-            onSolicitarFabricacion={() => handleSolicitarFabricacion(item)}
-            onFabricar={() => handleFabricar(item)}
-            onCancelar={() => cancelacion.abrir(item)}
-            onEliminar={() => ocultacion.abrir(item)}
-            onConfirmarEntrega={() => setConfirmingItem(item)}
-            onGenerarCodigo={
-              item.ordenFabricacionId
+      <Grid columns={2} gap="md">
+        {purchases.map((item) => {
+          const model = buildPurchaseCardModel(
+            item,
+            {
+              downloading: downloadingId === item.id,
+              paying: payingId === item.id,
+              cancelando: cancelacion.cancelandoId === item.id,
+              eliminando: ocultacion.ocultandoId === item.id,
+            },
+            {
+              onDownload: () => handleDownload(item),
+              onPagar: () => handlePagar(item),
+              onSolicitarFabricacion: () => handleSolicitarFabricacion(item),
+              onFabricar: () => handleFabricar(item),
+              onCancelar: () => cancelacion.abrir(item),
+              onEliminar: () => ocultacion.abrir(item),
+              onConfirmarEntrega: () => setConfirmingItem(item),
+              onGenerarCodigo: item.ordenFabricacionId
                 ? () => codigoEntrega.abrir(item.ordenFabricacionId as string)
-                : undefined
-            }
-            onAbrirDisputa={
-              item.ordenFabricacionId
+                : undefined,
+              onAbrirDisputa: item.ordenFabricacionId
                 ? () => disputa.abrir(item.ordenFabricacionId as string)
-                : undefined
-            }
-          />
-        ))}
-      </div>
+                : undefined,
+            },
+          );
+          return (
+            <Card
+              key={item.id}
+              as="article"
+              variant="outlined"
+              media={
+                <img
+                  src={item.diseno.imagenUrl ?? ""}
+                  alt={item.diseno.titulo}
+                />
+              }
+              mediaPosition="start"
+              mediaSize="lg"
+              fullHeight
+              title={item.diseno.titulo}
+              meta={
+                <TagList
+                  items={model.tags}
+                  size="sm"
+                  ariaLabel="Detalle de la compra"
+                />
+              }
+              footerDivider={false}
+              footerAlign="start"
+              footer={
+                <ButtonGroup items={model.actions}>
+                  {model.deliveryStatus && (
+                    <Tag
+                      label={model.deliveryStatus.label}
+                      variant={model.deliveryStatus.variant}
+                      size="sm"
+                    />
+                  )}
+                </ButtonGroup>
+              }
+            >
+              <Stack gap="xs">
+                <Text size="md" tone="accent" weight="bold">
+                  {model.priceLabel}
+                </Text>
+                {model.enDisputa && (
+                  <InlineAlert
+                    variant="danger"
+                    size="small"
+                    live="polite"
+                    title="En disputa."
+                  >
+                    {AVISO_EN_DISPUTA}
+                  </InlineAlert>
+                )}
+              </Stack>
+            </Card>
+          );
+        })}
+      </Grid>
     );
   };
 
@@ -245,7 +290,7 @@ function PurchasesPage() {
         onCerrar={codigoEntrega.cerrar}
       />
 
-      <MotivoDialog
+      <PromptDialog
         open={disputa.abierto}
         title="Abrir disputa"
         message="Los fondos quedan congelados y un administrador revisará el caso. Contanos qué pasó: no se puede deshacer."

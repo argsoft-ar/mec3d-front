@@ -14,7 +14,7 @@ const HISTORIAL_ERROR = "No se pudo cargar el historial de transferencias";
 
 /** GET /admin/payouts/historial con filtros de referencia, vendedor y fechas de pago. */
 export function useHistorialPayouts() {
-  const [referencia, setReferenciaRaw] = useState("");
+  const [referencia, setReferencia] = useState("");
   const [vendedor, setVendedor] = useState<UsuarioRefConUsername | null>(null);
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
@@ -43,8 +43,8 @@ export function useHistorialPayouts() {
     HISTORIAL_ERROR,
   );
 
-  const setReferencia = useCallback(
-    (value: string) => setReferenciaRaw(value.slice(0, MAX_REFERENCIA_PAYOUT)),
+  const changeReferencia = useCallback(
+    (value: string) => setReferencia(value.slice(0, MAX_REFERENCIA_PAYOUT)),
     [],
   );
 
@@ -55,7 +55,7 @@ export function useHistorialPayouts() {
     desde,
     hasta,
     rangoError: validarRangoFechas(desde, hasta),
-    setReferencia,
+    setReferencia: changeReferencia,
     setVendedor,
     setDesde,
     setHasta,

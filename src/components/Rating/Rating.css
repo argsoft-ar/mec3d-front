@@ -1,0 +1,27 @@
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.rating__stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.rating__star {
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+  line-height: 1;
+}
+
+.rating__star--filled {
+  color: var(--color-warning);
+}
+
+.rating--sm .rating__star {
+  font-size: var(--font-size-sm);
+}

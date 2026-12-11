@@ -127,8 +127,10 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
+  gap: var(--space-3);
 }
 
 /* Spec variant */
@@ -234,27 +236,323 @@
   background-color: transparent;
 }
 
-.card--section .card__header {
+/* Selectores de hijo directo: no deben filtrarse a las cards anidadas en el cuerpo */
+.card--section > .card__header {
   align-items: flex-end;
   padding-bottom: 0;
 }
 
-.card--section .card__title {
+.card--section > .card__header .card__title {
   font-size: var(--font-size-xl);
 }
 
-.card--section .card__text {
+.card--section > .card__text {
   padding-top: 0;
   font-size: var(--font-size-sm);
 }
 
-.card--section .card__body {
+.card--section > .card__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   margin-top: 0;
 }
 
-.card--section .card__footer {
+.card--section > .card__footer {
   margin-top: 0;
+}
+
+/* ── Heading block (título + subtítulo + meta) ─────────────────────── */
+.card__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.card__subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* Clamp de título y texto */
+.card__title--lines-1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__title--lines-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(1.3em * 2);
+}
+
+.card__text--lines-2,
+.card__text--lines-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card__text--lines-2 {
+  -webkit-line-clamp: 2;
+  min-height: calc(1.6em * 2);
+}
+
+.card__text--lines-3 {
+  -webkit-line-clamp: 3;
+  min-height: calc(1.6em * 3);
+}
+
+/* Pie: alineación y variante sin separador */
+.card__footer--start {
+  justify-content: flex-start;
+}
+
+.card__footer--between {
+  justify-content: space-between;
+}
+
+.card__footer--plain {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* ── Outlined: superficie lisa con borde fino (listados, catálogos) ── */
+.card--outlined {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+}
+
+.card--outlined:not(.card--clickable):hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.card--no-hover.card--no-hover.card--outlined:hover {
+  box-shadow: none;
+}
+
+/* ── Tamaños ─────────────────────────────────────────────────────────── */
+.card--sm {
+  padding: var(--space-3);
+}
+
+.card--sm .card__header {
+  gap: var(--space-2);
+  padding-bottom: 0;
+}
+
+.card--sm .card__title {
+  font-size: var(--font-size-base);
+}
+
+.card--sm .card__footer {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  gap: var(--space-2);
+}
+
+.card--lg .card__header {
+  gap: var(--space-5);
+}
+
+.card--lg .card__title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ── Alto completo (celdas de grilla): pie al final ──────────────────── */
+.card--full-height {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.card--full-height > .card__footer,
+.card--full-height > .card__content > .card__footer {
+  margin-top: auto;
+}
+
+.card--full-height > .card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ── Media ───────────────────────────────────────────────────────────── */
+.card__media {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--color-text-muted);
+}
+
+.card__media > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card__media--overlay::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: linear-gradient(to top, var(--color-media-scrim), transparent);
+  pointer-events: none;
+}
+
+.card__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.card__content > .card__header {
+  padding-bottom: 0;
+}
+
+.card__content > .card__text {
+  padding-top: 0;
+}
+
+.card__content > .card__body {
+  margin-top: 0;
+}
+
+/* Media arriba, a sangre (catálogos) */
+.card--media-top {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.card--media-top > .card__media {
+  height: 190px;
+}
+
+.card--media-top > .card__content {
+  padding: var(--space-4);
+}
+
+.card--media-top .card__text {
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.card--media-top .card__footer {
+  margin-top: auto;
+}
+
+/* Media al inicio (filas, listados) */
+.card--media-start {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.card--media-start.card--full-height {
+  align-items: stretch;
+}
+
+.card--media-start > .card__media {
+  align-self: flex-start;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-variant);
+}
+
+.card--media-start.card--media-sm > .card__media {
+  width: 3rem;
+  height: 3rem;
+}
+
+.card--sm.card--media-start {
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.card--sm.card--media-start > .card__media {
+  align-self: center;
+}
+
+.card--sm.card--media-start.card--media-sm > .card__media {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.card--media-start.card--media-md > .card__media {
+  width: 6rem;
+  height: 6rem;
+}
+
+.card--media-start.card--media-lg > .card__media {
+  width: 165px;
+  height: 165px;
+}
+
+@media (max-width: 480px) {
+  .card--media-start.card--media-lg {
+    flex-direction: column;
+  }
+
+  .card--media-start.card--media-lg > .card__media {
+    width: 100%;
+    height: 160px;
+  }
+}
+
+/* Seleccionada (toggle) */
+.card--selected.card--selected {
+  border-color: var(--color-primary);
+}
+
+/* Tono del borde */
+.card--tone-success {
+  border-color: var(--color-success);
+}
+
+.card--tone-warning {
+  border-color: var(--color-warning);
+}
+
+.card--tone-danger {
+  border-color: var(--color-danger);
+}
+
+.card--tone-info {
+  border-color: var(--color-info);
+}
+
+/* Ancho acotado */
+.card--narrow {
+  max-width: 640px;
+}
+
+/* Sección compacta: sin padding (la variante section no tiene chrome) */
+.card--section.card--sm {
+  padding: 0;
 }

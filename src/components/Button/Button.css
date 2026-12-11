@@ -137,3 +137,9 @@
     transform: rotate(360deg);
   }
 }
+
+/* Link con aspecto de botón (Button.to) */
+.btn--link {
+  text-decoration: none;
+  cursor: pointer;
+}

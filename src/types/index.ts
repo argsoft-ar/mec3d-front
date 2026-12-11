@@ -59,7 +59,9 @@ export type CardVariant =
   | "option"
   | "contact"
   /** Bloque de página sin borde/fondo: título + acciones + contenido apilado. Usar con `as="section"` y `headingLevel={2}`. */
-  | "section";
+  | "section"
+  /** Superficie lisa con borde fino y sin sombra dura: ítems de listados y catálogos. */
+  | "outlined";
 
 // Form
 export interface SelectOption {

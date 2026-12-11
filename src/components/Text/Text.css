@@ -1,0 +1,103 @@
+.text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Tamaños */
+.text--xs {
+  font-size: var(--font-size-xs);
+}
+
+.text--sm {
+  font-size: var(--font-size-sm);
+}
+
+.text--md {
+  font-size: var(--font-size-base);
+}
+
+.text--lg {
+  font-size: var(--font-size-lg);
+}
+
+.text--xl {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-2xl);
+  line-height: 1.2;
+}
+
+/* Tonos */
+.text--primary {
+  color: var(--color-text-primary);
+}
+
+.text--secondary {
+  color: var(--color-text-secondary);
+}
+
+.text--muted {
+  color: var(--color-text-muted);
+}
+
+.text--accent {
+  color: var(--color-primary);
+}
+
+.text--success {
+  color: var(--color-success);
+}
+
+.text--warning {
+  color: var(--color-warning);
+}
+
+.text--danger {
+  color: var(--color-danger);
+}
+
+/* Pesos */
+.text--normal {
+  font-weight: var(--font-weight-normal);
+}
+
+.text--medium {
+  font-weight: var(--font-weight-medium);
+}
+
+.text--semibold {
+  font-weight: var(--font-weight-semibold);
+}
+
+.text--bold {
+  font-weight: var(--font-weight-bold);
+}
+
+/* Alineación */
+.text--align-start {
+  text-align: start;
+}
+
+.text--align-center {
+  text-align: center;
+}
+
+.text--align-end {
+  text-align: end;
+}
+
+/* Párrafos: cortan palabras largas (URLs, ids) */
+p.text {
+  overflow-wrap: anywhere;
+}
+
+/* Con ícono a la izquierda */
+.text--with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.text__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}

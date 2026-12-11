@@ -6,10 +6,7 @@ import {
   Info,
   type LucideIcon,
 } from "lucide-react";
-import type {
-  InlineAlertProps,
-  InlineAlertVariant,
-} from "./InlineAlert.types";
+import type { InlineAlertProps, InlineAlertVariant } from "./InlineAlert.types";
 import "./InlineAlert.css";
 
 const DEFAULT_ICONS: Record<InlineAlertVariant, LucideIcon> = {
@@ -26,18 +23,21 @@ function InlineAlert({
   variant = "info",
   icon,
   actions,
+  actionsLayout = "inline",
   live,
   size = "medium",
   className = "",
 }: Readonly<InlineAlertProps>) {
   const resolvedLive = live ?? (variant === "danger" ? "assertive" : "polite");
   const classes =
-    `inline-alert inline-alert--${variant} inline-alert--${size} ${className}`.trim();
+    `inline-alert inline-alert--${variant} inline-alert--${size} inline-alert--actions-${actionsLayout} ${className}`.trim();
 
   let iconNode: ReactNode = icon;
   if (icon === undefined) {
     const DefaultIcon = DEFAULT_ICONS[variant];
-    iconNode = <DefaultIcon size={size === "small" ? 16 : 18} strokeWidth={1.75} />;
+    iconNode = (
+      <DefaultIcon size={size === "small" ? 16 : 18} strokeWidth={1.75} />
+    );
   }
 
   const content = (

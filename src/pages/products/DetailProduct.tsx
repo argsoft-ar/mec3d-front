@@ -11,15 +11,24 @@ import {
   SlidersHorizontal,
   Cpu,
   Weight,
+  Download,
   type LucideIcon,
 } from "lucide-react";
 import Layout from "../../components/Layout/Layout";
 import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
-import DesignerHeroCard from "../../components/DesignerHeroCard/DesignerHeroCard";
-import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import type { ButtonGroupItem } from "../../components/ButtonGroup/ButtonGroup.types";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import Grid from "../../components/Grid/Grid";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import MediaFrame from "../../components/MediaFrame/MediaFrame";
+import Rating from "../../components/Rating/Rating";
+import Stack from "../../components/Stack/Stack";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
+import Text from "../../components/Text/Text";
 import ToastContainer from "../../components/Toast/ToastContainer";
-import YaCompradoNotice from "../../components/YaCompradoNotice/YaCompradoNotice";
 import SpecGrid from "../../components/SpecGrid/SpecGrid";
 import type { SpecGridItem } from "../../components/SpecGrid/SpecGrid.types";
 import { useToast } from "../../hooks/useToast";
@@ -40,9 +49,10 @@ import type {
 } from "../../interfaces/product.interface";
 import { formatDownloads, formatPrice } from "../../utils/format.util";
 import { rutaPerfilDisenador } from "../../utils/redirect.util";
+import type { DesignerTotals } from "../../utils/designer.util";
 import type { ButtonVariant } from "../../types";
 import PageLoader from "../../components/PageLoader/PageLoader";
-import "./DetailProduct.css";
+import DesignerSummaryCard from "../shared/DesignerSummaryCard";
 
 type ActionId = "buy" | "preview";
 
@@ -79,31 +89,54 @@ const toSpecGridItem = ({ Icon, title, value }: SpecItem): SpecGridItem => ({
   icon: <Icon size={16} strokeWidth={2} />,
 });
 
-interface StarProps {
-  rating: number;
-}
-
-function Stars({ rating }: Readonly<StarProps>) {
-  const filled = Math.round(rating);
-  return (
-    <span
-      className="detail-product__stars"
-      aria-label={`${rating} de 5 estrellas`}
-    >
-      {Array.from({ length: 5 }, (_, i) => (
-        <span
-          key={i}
-          className={
-            i < filled
-              ? "detail-product__star detail-product__star--filled"
-              : "detail-product__star detail-product__star--empty"
-          }
-        >
-          {i < filled ? "★" : "☆"}
-        </span>
-      ))}
-    </span>
-  );
+function buildSpecItems(product: Product): SpecItem[] {
+  const specItems: SpecItem[] = [];
+  if (product.tecnologia) {
+    specItems.push({
+      Icon: Cpu,
+      title: "Tecnología",
+      value: product.tecnologia,
+    });
+  }
+  if (product.materiales?.length > 0) {
+    specItems.push({
+      Icon: Box,
+      title: "Materiales",
+      value: <TagList items={product.materiales} ariaLabel="Materiales" />,
+    });
+  }
+  if (product.specs) {
+    const {
+      dimensiones,
+      dificultad,
+      tiempoImpresion,
+      soportes,
+      configuracion,
+    } = product.specs;
+    specItems.push(
+      { Icon: Ruler, title: "Dimensiones", value: dimensiones },
+      { Icon: Gauge, title: "Dificultad", value: dificultad },
+      {
+        Icon: Clock,
+        title: "Tiempo de Impresión",
+        value: formatPrintHours(tiempoImpresion),
+      },
+      { Icon: Wrench, title: "Soportes", value: soportes },
+      {
+        Icon: SlidersHorizontal,
+        title: "Configuración",
+        value: `Layer: ${configuracion.layer} · Infill: ${configuracion.infill}`,
+      },
+    );
+  }
+  if (product.pesoGramos != null) {
+    specItems.push({
+      Icon: Weight,
+      title: "Peso",
+      value: formatPesoGramos(product.pesoGramos),
+    });
+  }
+  return specItems;
 }
 
 function DetailProduct() {
@@ -166,15 +199,16 @@ function DetailProduct() {
   if (!product)
     return (
       <Layout>
-        <p className="detail-product__message">
-          {errorMessage ?? "Producto no encontrado."}
-        </p>
+        <EmptyState
+          size="lg"
+          title={errorMessage ?? "Producto no encontrado."}
+        />
         <ToastContainer toasts={toasts} onRemove={removeToast} />
       </Layout>
     );
 
   // El resumen puede ser de un diseñador anterior mientras se navega entre productos.
-  const designerStats =
+  const designerTotals: DesignerTotals =
     resumen?.designer.id === product.designerId
       ? {
           designs: resumen.totalDisenos,
@@ -188,13 +222,6 @@ function DetailProduct() {
         };
 
   const esPlano = esPlanoTecnico(product.categoria);
-  const actions = ACTIONS.filter((a) =>
-    a.id === "buy" ? !estadoCompra.comprado : !esPlano,
-  ).map((a) =>
-    a.id === "buy" && estadoCompra.pendientePago
-      ? { ...a, title: "Completar pago" }
-      : a,
-  );
 
   const handleAction = (actionId: ActionId) => {
     if (actionId === "preview") navigate(`/product/${id}/preview`);
@@ -205,181 +232,146 @@ function DetailProduct() {
     else navigate(`/product/${id}/purchase`);
   };
 
-  const handleDescargar = (compraId: string) => {
-    void estadoCompra.descargar(
-      compraId,
-      buildDescargaFileName(product.title, product.format),
-    );
-  };
+  const actionItems: ButtonGroupItem[] = ACTIONS.filter((a) =>
+    a.id === "buy" ? !estadoCompra.comprado : !esPlano,
+  ).map((a) => ({
+    key: a.id,
+    title:
+      a.id === "buy" && estadoCompra.pendientePago ? "Completar pago" : a.title,
+    variant: a.variant,
+    size: "lg",
+    fullWidth: true,
+    icon: a.icon,
+    loading: a.id === "buy" && descarga.processing,
+    disabled: descarga.processing,
+    onClick: () => handleAction(a.id),
+  }));
 
-  const specItems: SpecItem[] = [];
-  if (product.tecnologia) {
-    specItems.push({
-      Icon: Cpu,
-      title: "Tecnología",
-      value: <span>{product.tecnologia}</span>,
-    });
-  }
-  if (product.materiales?.length > 0) {
-    specItems.push({
-      Icon: Box,
-      title: "Materiales",
-      value: <MaterialTagList items={product.materiales} />,
-    });
-  }
-  if (product.specs) {
-    const {
-      dimensiones,
-      dificultad,
-      tiempoImpresion,
-      soportes,
-      configuracion,
-    } = product.specs;
-    specItems.push(
-      { Icon: Ruler, title: "Dimensiones", value: <span>{dimensiones}</span> },
-      { Icon: Gauge, title: "Dificultad", value: <span>{dificultad}</span> },
-      {
-        Icon: Clock,
-        title: "Tiempo de Impresión",
-        value: <span>{formatPrintHours(tiempoImpresion)}</span>,
-      },
-      { Icon: Wrench, title: "Soportes", value: <span>{soportes}</span> },
-      {
-        Icon: SlidersHorizontal,
-        title: "Configuración",
-        value: (
-          <span>{`Layer: ${configuracion.layer} · Infill: ${configuracion.infill}`}</span>
-        ),
-      },
-    );
-  }
-  if (product.pesoGramos != null) {
-    specItems.push({
-      Icon: Weight,
-      title: "Peso",
-      value: <span>{formatPesoGramos(product.pesoGramos)}</span>,
-    });
-  }
+  const compraId = estadoCompra.compraId;
+  const specItems = buildSpecItems(product);
 
   return (
-    <Layout>
-      <div className="detail-product">
-        {/* Hero */}
-        <section className="detail-product__hero">
-          {/* Left: image */}
-          <div className="detail-product__image-wrapper">
-            <img
-              className="detail-product__image"
-              src={product.imageUrl}
-              alt={product.title}
+    <Layout gap="lg">
+      <Grid columns={2} gap="lg">
+        <MediaFrame height="lg" fit="cover">
+          <img src={product.imageUrl} alt={product.title} />
+        </MediaFrame>
+
+        <Card
+          as="section"
+          variant="section"
+          size="lg"
+          headingLevel={1}
+          title={product.title}
+          meta={
+            <Rating
+              value={product.rating}
+              decimals={1}
+              caption={`(${product.reviewCount} reseñas)`}
             />
-          </div>
+          }
+        >
+          <Text tone="muted">
+            ↓ {formatDownloads(product.downloads)} descargas
+          </Text>
+          <Stack direction="row" gap="sm">
+            <Text size="xl" tone="accent" weight="bold">
+              {formatPrice(product.price)}
+            </Text>
+            <Tag
+              label={product.format}
+              appearance="solid"
+              shape="pill"
+              size="sm"
+            />
+          </Stack>
 
-          {/* Right: info */}
-          <div className="detail-product__info">
-            <h1 className="detail-product__title">{product.title}</h1>
-
-            {/* Rating */}
-            <div className="detail-product__rating-row">
-              <Stars rating={product.rating} />
-              <span>{product.rating}</span>
-              <span>({product.reviewCount} reseñas)</span>
-            </div>
-
-            {/* Downloads */}
-            <div className="detail-product__downloads">
-              <span aria-hidden="true">↓</span>
-              <span>{formatDownloads(product.downloads)} descargas</span>
-            </div>
-
-            {/* Price + format */}
-            <div className="detail-product__price-row">
-              <span className="detail-product__price">
-                {formatPrice(product.price)}
-              </span>
-              <span className="detail-product__format-badge">
-                {product.format}
-              </span>
-            </div>
-
-            {/* Actions */}
-            {estadoCompra.comprado && estadoCompra.compraId && (
-              <YaCompradoNotice
-                compraId={estadoCompra.compraId}
-                onDescargar={handleDescargar}
-                descargando={estadoCompra.descargando}
-                size="large"
-              />
-            )}
-            <div className="detail-product__actions">
-              {actions.map((action) => (
-                <Button
-                  key={action.id}
-                  variant={action.variant}
-                  size="lg"
-                  title={action.title}
-                  fullWidth={true}
-                  icon={action.icon}
-                  iconPosition="left"
-                  loading={action.id === "buy" && descarga.processing}
-                  disabled={descarga.processing}
-                  onClick={() => handleAction(action.id)}
-                />
-              ))}
-            </div>
-            {descarga.pendingCompraId && (
-              <div className="detail-product__actions">
-                <Button
-                  title="Reintentar pago"
-                  variant="primary"
-                  size="lg"
-                  fullWidth={true}
-                  loading={descarga.paying}
-                  onClick={descarga.reintentarPago}
-                />
-                <Button
-                  title="Ir a Mis Compras"
-                  variant="ghost"
-                  size="lg"
-                  fullWidth={true}
-                  onClick={() => navigate("/account/purchases")}
-                />
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="description_">
-          <h2 className="detail-product__section-title">Descripción</h2>
-          <p className="detail-product__description">{product.description}</p>
-        </section>
-
-        {/* Especificaciones Técnicas */}
-        {specItems.length > 0 && (
-          <section className="detail-product__section">
-            <h2 className="detail-product__section-title">
-              Especificaciones Técnicas
-            </h2>
-            <SpecGrid items={specItems.map(toSpecGridItem)} />
-          </section>
-        )}
-
-        {/* Diseñador */}
-        <section className="detail-product__section">
-          <h2 className="detail-product__section-title">Diseñador</h2>
-          <Card variant="default">
-            <DesignerHeroCard
-              initials={product.designer.initials}
-              name={product.designer.name}
-              tagline={product.designer.tagline}
-              stats={designerStats}
-              onViewProfile={() =>
-                navigate(rutaPerfilDisenador(product.designer.name))
+          {estadoCompra.comprado && compraId && (
+            <InlineAlert
+              variant="success"
+              title="Ya compraste este diseño"
+              actionsLayout="stacked"
+              actions={
+                <>
+                  <Button
+                    title="Descargar"
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    icon={<Download size={18} strokeWidth={2} />}
+                    loading={estadoCompra.descargando}
+                    onClick={() =>
+                      void estadoCompra.descargar(
+                        compraId,
+                        buildDescargaFileName(product.title, product.format),
+                      )
+                    }
+                  />
+                  <Button
+                    title="Ver mis compras"
+                    variant="outline"
+                    size="lg"
+                    fullWidth
+                    to="/account/purchases"
+                  />
+                </>
               }
             />
-          </Card>
-        </section>
-      </div>
+          )}
+          <ButtonGroup direction="column" items={actionItems} />
+          {descarga.pendingCompraId && (
+            <ButtonGroup
+              direction="column"
+              items={[
+                {
+                  key: "retry",
+                  title: "Reintentar pago",
+                  variant: "primary",
+                  size: "lg",
+                  fullWidth: true,
+                  loading: descarga.paying,
+                  onClick: descarga.reintentarPago,
+                },
+                {
+                  key: "purchases",
+                  title: "Ir a Mis Compras",
+                  variant: "ghost",
+                  size: "lg",
+                  fullWidth: true,
+                  to: "/account/purchases",
+                },
+              ]}
+            />
+          )}
+        </Card>
+      </Grid>
+
+      <Card as="section" variant="section" headingLevel={2} title="Descripción">
+        <Text as="p" size="md">
+          {product.description}
+        </Text>
+      </Card>
+
+      {specItems.length > 0 && (
+        <Card
+          as="section"
+          variant="section"
+          headingLevel={2}
+          title="Especificaciones Técnicas"
+        >
+          <SpecGrid items={specItems.map(toSpecGridItem)} />
+        </Card>
+      )}
+
+      <Card as="section" variant="section" headingLevel={2} title="Diseñador">
+        <DesignerSummaryCard
+          designer={product.designer}
+          totals={designerTotals}
+          onViewProfile={() =>
+            navigate(rutaPerfilDisenador(product.designer.name))
+          }
+        />
+      </Card>
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </Layout>
   );

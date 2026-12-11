@@ -6,7 +6,11 @@ import Header from "../../components/Header/Header";
 import Card from "../../components/Card/Card";
 import Form from "../../components/Form/Form";
 import FormField from "../../components/Form/FormField";
-import Button from "../../components/Button/Button";
+import Stack from "../../components/Stack/Stack";
+import Grid from "../../components/Grid/Grid";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import type { ButtonGroupItem } from "../../components/ButtonGroup/ButtonGroup.types";
+import Text from "../../components/Text/Text";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
 import type { BreadcrumbItem } from "../../components/Breadcrumb/Breadcrumb";
 import type { SelectOption } from "../../types";
@@ -25,11 +29,7 @@ import {
   MIN_PRINT_HOURS,
 } from "../../utils/product.util";
 import { CATEGORIA_OPTIONS } from "../../utils/categoria.util";
-import type {
-  FormFieldConfig,
-  ButtonConfig,
-  ProductFormTextKey,
-} from "../../interfaces";
+import type { FormFieldConfig, ProductFormTextKey } from "../../interfaces";
 import "./ProductFormPage.css";
 
 const ModelViewer3D = lazy(
@@ -288,16 +288,20 @@ function ProductFormPage() {
     { label: isEdit ? "Editar Diseño" : "Nuevo Diseño" },
   ];
 
-  const FORM_ACTIONS: ButtonConfig[] = [
+  const FORM_ACTIONS: ButtonGroupItem[] = [
     {
+      key: "cancel",
       title: "Cancelar",
       variant: "ghost",
+      size: "md",
       type: "button",
       onClick: () => navigate("/dashboard"),
     },
     {
+      key: "submit",
       title: isEdit ? "Guardar cambios" : "Publicar diseño",
       variant: "primary",
+      size: "md",
       type: "submit",
       loading,
     },
@@ -306,20 +310,20 @@ function ProductFormPage() {
   if (isEdit && fetching)
     return (
       <Layout>
-        <p>Cargando...</p>
+        <Text as="p">Cargando...</Text>
       </Layout>
     );
   if (isEdit && notFound)
     return (
       <Layout>
-        <p>Producto no encontrado.</p>
+        <Text as="p">Producto no encontrado.</Text>
       </Layout>
     );
 
   return (
     <>
       <Layout>
-        <div className="add-product">
+        <Stack gap="lg">
           <Breadcrumb items={breadcrumbItems} />
           <Header
             title={isEdit ? "Editar" : "Nuevo"}
@@ -330,10 +334,10 @@ function ProductFormPage() {
                 : "Completá los datos para publicar tu diseño"
             }
           />
-          <Card variant="default" className="add-product__card">
+          <Card variant="default">
             <Form onSubmit={handleSubmit} columns={2}>
-              <div className="add-product__uploads">
-                <div className="add-product__upload-col">
+              <Grid columns={2} gap="md" className="add-product__span">
+                <Stack gap="sm">
                   <FormField
                     key={FORM_FIELDS[0].name}
                     label={FORM_FIELDS[0].label}
@@ -356,8 +360,8 @@ function ProductFormPage() {
                       onError={handleImagePreviewError}
                     />
                   )}
-                </div>
-                <div className="add-product__upload-col">
+                </Stack>
+                <Stack gap="sm">
                   <FormField
                     key={FORM_FIELDS[1].name}
                     label={rules.archivo.label}
@@ -385,58 +389,54 @@ function ProductFormPage() {
                         />
                       </Suspense>
                     )}
-                </div>
-              </div>
+                </Stack>
+              </Grid>
 
               {FORM_FIELDS.slice(2, TECHNICAL_FIELDS_START).map(renderField)}
 
               {rules.showTechnicalFields && (
-                <>
-                  <h3 className="add-product__specs-title">
-                    Especificaciones Técnicas
-                  </h3>
-
-                  {FORM_FIELDS.slice(TECHNICAL_FIELDS_START).map((field) => (
-                    <Fragment key={field.name}>
-                      {renderField(field)}
-                      {field.name === "tecnologia" && (
-                        <MultiSelectField
-                          label="Materiales compatibles"
-                          name="materiales"
-                          options={materialOptions}
-                          value={form.materiales}
-                          onChange={handleMaterialesChange}
-                          required
-                          fullWidth
-                          maxSelected={MAX_MATERIALES_POR_DISENO}
-                          loading={loadingMateriales}
-                          disabled={!form.tecnologia}
-                          error={errors.materiales}
-                          emptyMessage="Elegí primero una tecnología para ver sus materiales."
-                          hint="Podés elegir más de un material."
-                        />
-                      )}
-                    </Fragment>
-                  ))}
-                </>
+                <Card
+                  as="section"
+                  variant="section"
+                  headingLevel={3}
+                  title="Especificaciones Técnicas"
+                  className="add-product__span"
+                >
+                  <Grid columns={2} gap="md">
+                    {FORM_FIELDS.slice(TECHNICAL_FIELDS_START).map((field) => (
+                      <Fragment key={field.name}>
+                        {renderField(field)}
+                        {field.name === "tecnologia" && (
+                          <MultiSelectField
+                            label="Materiales compatibles"
+                            name="materiales"
+                            options={materialOptions}
+                            value={form.materiales}
+                            onChange={handleMaterialesChange}
+                            required
+                            fullWidth
+                            maxSelected={MAX_MATERIALES_POR_DISENO}
+                            loading={loadingMateriales}
+                            disabled={!form.tecnologia}
+                            error={errors.materiales}
+                            emptyMessage="Elegí primero una tecnología para ver sus materiales."
+                            hint="Podés elegir más de un material."
+                          />
+                        )}
+                      </Fragment>
+                    ))}
+                  </Grid>
+                </Card>
               )}
 
-              <div className="add-product__actions">
-                {FORM_ACTIONS.map((btn) => (
-                  <Button
-                    key={btn.title}
-                    title={btn.title}
-                    variant={btn.variant}
-                    size="md"
-                    type={btn.type}
-                    loading={btn.loading}
-                    onClick={btn.onClick}
-                  />
-                ))}
-              </div>
+              <ButtonGroup
+                items={FORM_ACTIONS}
+                align="end"
+                className="add-product__span add-product__actions"
+              />
             </Form>
           </Card>
-        </div>
+        </Stack>
       </Layout>
       <ConfirmDialog
         open={confirmOpen}

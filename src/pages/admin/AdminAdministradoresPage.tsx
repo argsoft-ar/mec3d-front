@@ -9,8 +9,9 @@ import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import FormField from "../../components/Form/FormField";
 import Button from "../../components/Button/Button";
 import InlineAlert from "../../components/InlineAlert/InlineAlert";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
-import UsernameStatus from "../../components/UsernameStatus/UsernameStatus";
+import Tag from "../../components/Tag/Tag";
+import StatusIndicator from "../../components/StatusIndicator/StatusIndicator";
+import { usernameStatusIndicator } from "../../utils/username.util";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import { useToast } from "../../hooks/useToast";
 import { useSession } from "../../hooks/useSession";
@@ -41,7 +42,7 @@ function AdminAdministradoresPage() {
       truncateLines: 1,
       renderCell: (_value, row) =>
         esYo(row) ? (
-          <MaterialTag label={`${row.email} (vos)`} variant="primary" size="sm" title={row.email} />
+          <Tag label={`${row.email} (vos)`} variant="primary" size="sm" title={row.email} />
         ) : (
           row.email
         ),
@@ -155,7 +156,7 @@ function AdminAdministradoresPage() {
           onChange={crear.handleChange("username")}
           placeholder="usuario_admin"
           error={crear.errores.username}
-          rightElement={<UsernameStatus status={crear.usernameStatus} />}
+          rightElement={<StatusIndicator {...usernameStatusIndicator(crear.usernameStatus)} />}
           fullWidth
           autoComplete="off"
         />

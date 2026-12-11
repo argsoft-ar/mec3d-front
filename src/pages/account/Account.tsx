@@ -1,20 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import type React from "react";
 import Layout from "../../components/Layout/Layout";
+import Avatar from "../../components/Avatar/Avatar";
 import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
 import Form from "../../components/Form/Form";
 import FormField from "../../components/Form/FormField";
-import DesignerHeroCard from "../../components/DesignerHeroCard/DesignerHeroCard";
+import Stack from "../../components/Stack/Stack";
+import Tag from "../../components/Tag/Tag";
+import Text from "../../components/Text/Text";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import { useToast } from "../../hooks/useToast";
 import { useGeoref } from "../../hooks/useGeoref";
 import { useUsernameAvailability } from "../../hooks/useUsernameAvailability";
 import { usuarioService } from "../../services/usuario.service";
-import {
-  matchLocalidadId,
-  toZonaId,
-} from "../../services/georef.service";
+import { matchLocalidadId, toZonaId } from "../../services/georef.service";
 import {
   AVISO_COOLDOWN_CUENTA,
   MAX_CUENTA_MERCADOPAGO,
@@ -28,13 +29,10 @@ import type {
 } from "../../interfaces";
 import type { SelectOption } from "../../types";
 import PageLoader from "../../components/PageLoader/PageLoader";
-import UsernameStatus from "../../components/UsernameStatus/UsernameStatus";
-import "./Account.css";
+import StatusIndicator from "../../components/StatusIndicator/StatusIndicator";
+import { usernameStatusIndicator } from "../../utils/username.util";
+import { displayNameFromEmail, getRoleLabel } from "../../utils/designer.util";
 
-function deriveDisplayName(email: string): string {
-  const local = email.split("@")[0];
-  return local.charAt(0).toUpperCase() + local.slice(1);
-}
 function deriveInitials(email: string): string {
   return email.charAt(0).toUpperCase();
 }
@@ -286,7 +284,7 @@ function Account() {
     },
   ];
 
-  const displayName = profile ? deriveDisplayName(profile.email) : "Usuario";
+  const displayName = profile ? displayNameFromEmail(profile.email) : "Usuario";
   const initials = profile ? deriveInitials(profile.email) : "U";
 
   const cuentaError = validarCuentaMercadopago(profileForm.cuentaMercadopago);
@@ -294,10 +292,10 @@ function Account() {
   const cuentaHint = (
     <>
       {cuentaEnCooldown && (
-        <span className="account__cooldown">
+        <Text tone="warning" weight="semibold">
           Tu cuenta fue actualizada; los cobros se habilitan el{" "}
           {formatDateTime(profile?.cuentaMercadopagoHabilitadaDesde)}.{" "}
-        </span>
+        </Text>
       )}
       {AVISO_COOLDOWN_CUENTA}
     </>
@@ -323,89 +321,101 @@ function Account() {
 
   return (
     <Layout>
-      <div className="account">
-        <Card disableHover className="account__section">
-          <DesignerHeroCard
-            initials={initials}
-            name={displayName}
-            tagline={profile?.tagline ?? profile?.email ?? ""}
-            role={profile?.rolPrincipal}
-            score={profile?.puntuacion}
-          />
-          <div className="account__profile-form">
-            <Form columns={2}>
+      <Card
+        as="section"
+        disableHover
+        headingLevel={1}
+        icon={<Avatar initials={initials} size="sm" />}
+        title={displayName}
+        subtitle={profile?.tagline ?? profile?.email ?? ""}
+        meta={
+          (profile?.rolPrincipal || profile?.puntuacion !== undefined) && (
+            <>
+              {profile?.rolPrincipal && (
+                <Tag label={getRoleLabel(profile.rolPrincipal)} size="sm" />
+              )}
+              {profile?.puntuacion !== undefined && (
+                <Text>★ {profile.puntuacion.toFixed(1)}</Text>
+              )}
+            </>
+          )
+        }
+      >
+        <Stack gap="lg">
+          <Form columns={2}>
+            <FormField
+              label="Email"
+              name="email"
+              type="text"
+              value={profile?.email ?? ""}
+              onChange={() => {}}
+              disabled
+            />
+            <FormField
+              label="Nombre de usuario"
+              name="username"
+              type="text"
+              value={profileForm.username}
+              onChange={handleProfileChange}
+              placeholder="tu_usuario"
+              disabled={savingProfile}
+              rightElement={
+                <StatusIndicator {...usernameStatusIndicator(usernameStatus)} />
+              }
+              hint={usernameHint}
+              error={usernameError}
+            />
+            {PROFILE_TEXT_FIELDS.map((f) => (
               <FormField
-                label="Email"
-                name="email"
-                type="text"
-                value={profile?.email ?? ""}
-                onChange={() => {}}
-                disabled
-              />
-              <FormField
-                label="Nombre de usuario"
-                name="username"
-                type="text"
-                value={profileForm.username}
+                key={f.name}
+                label={f.label}
+                name={f.name}
+                type={f.type}
+                value={profileForm[f.name]}
                 onChange={handleProfileChange}
-                placeholder="tu_usuario"
+                placeholder={f.placeholder}
+                fullWidth={f.fullWidth}
                 disabled={savingProfile}
-                rightElement={<UsernameStatus status={usernameStatus} />}
-                hint={usernameHint}
-                error={usernameError}
               />
-              {PROFILE_TEXT_FIELDS.map((f) => (
-                <FormField
-                  key={f.name}
-                  label={f.label}
-                  name={f.name}
-                  type={f.type}
-                  value={profileForm[f.name]}
-                  onChange={handleProfileChange}
-                  placeholder={f.placeholder}
-                  fullWidth={f.fullWidth}
-                  disabled={savingProfile}
-                />
-              ))}
+            ))}
+            <FormField
+              label="Cuenta de Mercado Pago"
+              name="cuentaMercadopago"
+              type="text"
+              value={profileForm.cuentaMercadopago}
+              onChange={handleProfileChange}
+              placeholder="CBU/CVU (22 dígitos), alias o email"
+              maxLength={MAX_CUENTA_MERCADOPAGO}
+              fullWidth
+              disabled={savingProfile}
+              error={cuentaError}
+              hint={cuentaHint}
+            />
+            {zonaFields.map((f) => (
               <FormField
-                label="Cuenta de Mercado Pago"
-                name="cuentaMercadopago"
-                type="text"
-                value={profileForm.cuentaMercadopago}
-                onChange={handleProfileChange}
-                placeholder="CBU/CVU (22 dígitos), alias o email"
-                maxLength={MAX_CUENTA_MERCADOPAGO}
-                fullWidth
-                disabled={savingProfile}
-                error={cuentaError}
-                hint={cuentaHint}
+                key={f.name}
+                label={f.label}
+                name={f.name}
+                type="select"
+                value={f.value}
+                onChange={(e) => f.onChangeFn(e.target.value)}
+                options={f.options}
+                disabled={f.disabled}
               />
-              {zonaFields.map((f) => (
-                <FormField
-                  key={f.name}
-                  label={f.label}
-                  name={f.name}
-                  type="select"
-                  value={f.value}
-                  onChange={(e) => f.onChangeFn(e.target.value)}
-                  options={f.options}
-                  disabled={f.disabled}
-                />
-              ))}
-            </Form>
-            <div className="account__actions">
-              <Button
-                title="Guardar cambios"
-                variant="primary"
-                type="button"
-                loading={savingProfile}
-                disabled={cuentaError !== undefined}
-                onClick={handleSaveProfile}
-              />
-            </div>
-          </div>
-        </Card>
-      </div>
+            ))}
+          </Form>
+          <ButtonGroup stackOnMobile>
+            <Button
+              title="Guardar cambios"
+              variant="primary"
+              type="button"
+              loading={savingProfile}
+              disabled={cuentaError !== undefined}
+              onClick={handleSaveProfile}
+            />
+          </ButtonGroup>
+        </Stack>
+      </Card>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </Layout>

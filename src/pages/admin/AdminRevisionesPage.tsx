@@ -5,12 +5,13 @@ import Card from "../../components/Card/Card";
 import DataTable from "../../components/DataTable/DataTable";
 import type {
   ColumnDef,
-  ServerFilter,
   TableAction,
 } from "../../components/DataTable/DataTable.types";
-import MotivoDialog from "../../components/MotivoDialog/MotivoDialog";
+import FilterPanel from "../../components/Filter/FilterPanel";
+import type { FilterField } from "../../components/Filter/FilterPanel.types";
+import PromptDialog from "../../components/PromptDialog/PromptDialog";
 import Button from "../../components/Button/Button";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
+import Tag from "../../components/Tag/Tag";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import { useToast } from "../../hooks/useToast";
 import { useAdminShell } from "../../hooks/useAdminShell";
@@ -47,18 +48,19 @@ const ESTADO_OPTIONS = [
 ];
 
 function estadoFilter(
-  key: string,
+  id: string,
   value: RevisionEstadoFiltro,
   onChange: (v: string) => void,
-): ServerFilter[] {
+): FilterField[] {
   return [
     {
-      key,
+      kind: "select",
+      id,
       label: "Estado",
       value,
       options: ESTADO_OPTIONS,
       onChange,
-      allLabel: null,
+      emptyOptionLabel: null,
     },
   ];
 }
@@ -87,7 +89,7 @@ const PAGO_COLUMNS: ColumnDef<RevisionPago>[] = [
     header: "Pago",
     width: 100,
     renderCell: (value) => shortId(String(value)),
-    cellTitle: (value) => String(value),
+    cellTitle: String,
   },
   {
     key: "motivo",
@@ -107,7 +109,7 @@ const PAGO_COLUMNS: ColumnDef<RevisionPago>[] = [
     renderCell: (_value, row) => {
       const visual = estadoPagoVisual(row.estado);
       return (
-        <MaterialTag
+        <Tag
           label={visual.label}
           variant={visual.variant}
           size="sm"
@@ -145,7 +147,7 @@ const ORDEN_COLUMNS: ColumnDef<RevisionOrden>[] = [
     header: "Orden",
     width: 100,
     renderCell: (value) => shortId(String(value)),
-    cellTitle: (value) => String(value),
+    cellTitle: String,
   },
   {
     key: "motivo",
@@ -159,7 +161,7 @@ const ORDEN_COLUMNS: ColumnDef<RevisionOrden>[] = [
     header: "Estado de la orden",
     renderCell: (_value, row) => {
       const visual = estadoOrdenVisual(row.estado);
-      return <MaterialTag label={visual.label} variant={visual.variant} size="sm" />;
+      return <Tag label={visual.label} variant={visual.variant} size="sm" />;
     },
   },
   {
@@ -241,6 +243,11 @@ function AdminRevisionesPage() {
   return (
     <>
       <Card as="section" variant="section" headingLevel={2} title="Pagos en revisión">
+        <FilterPanel
+          layout="bar"
+          fields={estadoFilter("admin-revisiones-pagos-estado", pagos.estado, pagos.setEstado)}
+          labels={{ heading: "Filtros de pagos en revisión" }}
+        />
         <DataTable
           ariaLabel="Pagos en revisión"
           columns={PAGO_COLUMNS}
@@ -251,7 +258,6 @@ function AdminRevisionesPage() {
           errorAction={
             <Button title="Reintentar" variant="outline" onClick={pagos.reload} />
           }
-          serverFilters={estadoFilter("admin-revisiones-pagos-estado", pagos.estado, pagos.setEstado)}
           emptyMessage={
             pagos.estado === "pendientes"
               ? "No hay pagos pendientes de revisión."
@@ -269,6 +275,11 @@ function AdminRevisionesPage() {
       </Card>
 
       <Card as="section" variant="section" headingLevel={2} title="Órdenes en revisión">
+        <FilterPanel
+          layout="bar"
+          fields={estadoFilter("admin-revisiones-ordenes-estado", ordenes.estado, ordenes.setEstado)}
+          labels={{ heading: "Filtros de órdenes en revisión" }}
+        />
         <DataTable
           ariaLabel="Órdenes en revisión"
           columns={ORDEN_COLUMNS}
@@ -279,7 +290,6 @@ function AdminRevisionesPage() {
           errorAction={
             <Button title="Reintentar" variant="outline" onClick={ordenes.reload} />
           }
-          serverFilters={estadoFilter("admin-revisiones-ordenes-estado", ordenes.estado, ordenes.setEstado)}
           emptyMessage={
             ordenes.estado === "pendientes"
               ? "No hay órdenes pendientes de revisión."
@@ -296,7 +306,7 @@ function AdminRevisionesPage() {
         />
       </Card>
 
-      <MotivoDialog
+      <PromptDialog
         open={resolver.abierto}
         title="Marcar como revisado"
         message={`Dejá una nota para auditoría sobre ${tipoLabel} ${shortId(resolver.objetivo?.id)}. Marcarlo como revisado no mueve fondos ni cambia su estado.`}

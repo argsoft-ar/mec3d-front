@@ -13,7 +13,7 @@ import Header from "../../components/Header/Header";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
 import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
+import Tag from "../../components/Tag/Tag";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import { usePagoEstado } from "../../hooks/usePagoEstado";
@@ -29,7 +29,11 @@ import {
 } from "../../utils/pago.util";
 import type { PagoResultadoProps, VistaPago } from "../../interfaces";
 import type { TagVariant } from "../../types";
-import "./PagoResultado.css";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import KeyValueList from "../../components/KeyValueList/KeyValueList";
+import type { KeyValueItem } from "../../components/KeyValueList/KeyValueList.types";
+import Stack from "../../components/Stack/Stack";
+import Text from "../../components/Text/Text";
 
 const MIS_COMPRAS_PATH = "/account/purchases";
 const MIS_SOLICITUDES_PATH = "/fabricacion/mis-solicitudes";
@@ -85,56 +89,59 @@ function PagoResultado({ variant }: Readonly<PagoResultadoProps>) {
     compraId !== null && (vista === "pendiente" || vista === "error");
   const puedeReintentarPago = compraId !== null && vista === "rechazado";
 
+  const cardTone =
+    visual.variant === "primary" || visual.variant === "neutral"
+      ? undefined
+      : visual.variant;
+
   function renderBody() {
     if (!compraId) {
       return (
-        <p className="pago-resultado__message">
+        <Text as="p" size="md" tone="primary">
           El enlace no incluye una compra válida. Revisá el estado de tus pagos
           desde Mis compras.
-        </p>
+        </Text>
       );
     }
+    const details: KeyValueItem[] = [];
+    if (data) {
+      const compra = estadoCompraVisual(data.estadoCompra);
+      details.push({
+        label: "Compra",
+        value: <Tag label={compra.label} variant={compra.variant} size="sm" />,
+      });
+      if (data.pago) {
+        const pago = estadoPagoVisual(data.pago.estado);
+        details.push({
+          label: "Último intento",
+          value: <Tag label={pago.label} variant={pago.variant} size="sm" />,
+        });
+      }
+      if (data.montoCentavos !== null && data.moneda === "ARS")
+        details.push({
+          label: "Monto",
+          value: formatCentavos(data.montoCentavos),
+          emphasis: "strong",
+        });
+    }
     return (
-      <>
+      <Stack gap="sm">
         {vista === "verificando" && <PageLoader label="Verificando pago..." />}
-        <p className="pago-resultado__message">{texto.message}</p>
+        <Text as="p" size="md" tone="primary">
+          {texto.message}
+        </Text>
         {vista === "error" && errorMessage && (
-          <p className="pago-resultado__hint">{errorMessage}</p>
+          <Text as="p" tone="muted">
+            {errorMessage}
+          </Text>
         )}
         {vista === "verificando" && (
-          <p className="pago-resultado__hint">{HINT_RETORNO[variant]}</p>
+          <Text as="p" tone="muted">
+            {HINT_RETORNO[variant]}
+          </Text>
         )}
-        {data && (
-          <dl className="pago-resultado__details">
-            <dt>Compra</dt>
-            <dd>
-              <MaterialTag
-                label={estadoCompraVisual(data.estadoCompra).label}
-                variant={estadoCompraVisual(data.estadoCompra).variant}
-                size="sm"
-              />
-            </dd>
-            {data.pago && (
-              <>
-                <dt>Último intento</dt>
-                <dd>
-                  <MaterialTag
-                    label={estadoPagoVisual(data.pago.estado).label}
-                    variant={estadoPagoVisual(data.pago.estado).variant}
-                    size="sm"
-                  />
-                </dd>
-              </>
-            )}
-            {data.montoCentavos !== null && data.moneda === "ARS" && (
-              <>
-                <dt>Monto</dt>
-                <dd>{formatCentavos(data.montoCentavos)}</dd>
-              </>
-            )}
-          </dl>
-        )}
-      </>
+        {details.length > 0 && <KeyValueList items={details} />}
+      </Stack>
     );
   }
 
@@ -147,52 +154,51 @@ function PagoResultado({ variant }: Readonly<PagoResultadoProps>) {
         subtitle="Confirmamos el estado directamente con nuestro sistema."
       />
 
-      <div className="pago-resultado">
-        <Card
-          icon={visual.icon}
-          title={compraId ? texto.title : "Enlace inválido"}
-          variant="bordered"
-          disableHover
-          className={`pago-resultado__card pago-resultado__card--${visual.variant}`}
-          footer={
-            <div className="pago-resultado__actions">
-              {puedeReintentarPago && compraId && (
-                <Button
-                  title="Reintentar pago"
-                  variant="primary"
-                  loading={paying}
-                  onClick={() => void pagar(compraId)}
-                />
-              )}
-              {puedeVerificarDeNuevo && (
-                <Button
-                  title="Verificar de nuevo"
-                  variant="secondary"
-                  onClick={reintentar}
-                />
-              )}
+      <Card
+        icon={visual.icon}
+        title={compraId ? texto.title : "Enlace inválido"}
+        variant="bordered"
+        tone={cardTone}
+        width="narrow"
+        disableHover
+        footerAlign="start"
+        footer={
+          <ButtonGroup>
+            {puedeReintentarPago && compraId && (
               <Button
-                title="Mis compras"
-                variant="outline"
-                onClick={() => navigate(MIS_COMPRAS_PATH)}
+                title="Reintentar pago"
+                variant="primary"
+                loading={paying}
+                onClick={() => void pagar(compraId)}
               />
-              {mostrarSolicitudes && (
-                <Button
-                  title="Mis solicitudes de fabricación"
-                  variant="outline"
-                  onClick={() => navigate(MIS_SOLICITUDES_PATH)}
-                />
-              )}
-            </div>
-          }
-        >
-          {renderBody()}
-        </Card>
-      </div>
+            )}
+            {puedeVerificarDeNuevo && (
+              <Button
+                title="Verificar de nuevo"
+                variant="secondary"
+                onClick={reintentar}
+              />
+            )}
+            <Button
+              title="Mis compras"
+              variant="outline"
+              onClick={() => navigate(MIS_COMPRAS_PATH)}
+            />
+            {mostrarSolicitudes && (
+              <Button
+                title="Mis solicitudes de fabricación"
+                variant="outline"
+                onClick={() => navigate(MIS_SOLICITUDES_PATH)}
+              />
+            )}
+          </ButtonGroup>
+        }
+      >
+        {renderBody()}
+      </Card>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </Layout>
   );
 }
-
 export default PagoResultado;

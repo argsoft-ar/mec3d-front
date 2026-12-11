@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { FileSearch, Send } from "lucide-react";
 import Layout from "../../components/Layout/Layout";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
@@ -11,8 +11,12 @@ import FormField from "../../components/Form/FormField";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
-import MotivoDialog from "../../components/MotivoDialog/MotivoDialog";
-import CodigoEntregaDialog from "../../components/CodigoEntregaDialog/CodigoEntregaDialog";
+import PromptDialog from "../../components/PromptDialog/PromptDialog";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import NavList from "../../components/NavList/NavList";
+import SidebarLayout from "../../components/SidebarLayout/SidebarLayout";
+import CodigoEntregaDialog from "../shared/CodigoEntregaDialog";
 import {
   ClosedChatNotice,
   DealBar,
@@ -81,13 +85,6 @@ function dealLabelText(
 
 function precioDetalle(presupuesto: number | null): string {
   return presupuesto == null ? "—" : formatPrice(presupuesto);
-}
-
-function recentLinkClassName(activa: boolean, noLeidos: number): string {
-  const classes = ["chat-page__recent-link"];
-  if (activa) classes.push("chat-page__recent-link--active");
-  if (noLeidos > 0) classes.push("chat-page__recent-link--unread");
-  return classes.join(" ");
 }
 
 function varianteMensaje(
@@ -238,9 +235,9 @@ function ChatThread({
       />
 
       {enDisputa && (
-        <output className="chat-page__dispute-notice">
-          <strong>Orden en disputa.</strong> {AVISO_EN_DISPUTA}
-        </output>
+        <InlineAlert variant="danger" live="polite" title="Orden en disputa.">
+          {AVISO_EN_DISPUTA}
+        </InlineAlert>
       )}
 
       <ClosedChatNotice visible={cerradoPorContraparte} />
@@ -261,7 +258,7 @@ function ChatThread({
         />
       )}
 
-      <MotivoDialog
+      <PromptDialog
         open={disputa.abierto}
         title="Abrir disputa"
         message="Los fondos quedan congelados y un administrador revisará el caso. Contanos qué pasó: no se puede deshacer."
@@ -415,74 +412,57 @@ function ChatPage() {
         subtitle="Conversá con el comprador o fabricante: el fabricante envía el presupuesto y el comprador lo acepta."
       />
 
-      <div className="chat-page">
-        <aside className="chat-page__sidebar">
-          <ul className="chat-page__recents">
-            {conversaciones.length === 0 && (
-              <li className="chat-page__recents-empty">
-                {loadingConversaciones
-                  ? "Cargando conversaciones..."
-                  : "Sin conversaciones recientes."}
-              </li>
-            )}
-            {conversaciones.map((c) => {
+      <SidebarLayout
+        sidebarLabel="Conversaciones"
+        sidebar={
+          <NavList
+            ariaLabel="Conversaciones recientes"
+            emptyText={
+              loadingConversaciones
+                ? "Cargando conversaciones..."
+                : "Sin conversaciones recientes."
+            }
+            items={conversaciones.map((c) => {
               const noLeidos = noLeidosDe(c.id);
-              const nombre =
-                c.contraparte.username || c.contraparte.tagline || "Usuario";
-              return (
-                <li key={c.id}>
-                  <Link
-                    className={recentLinkClassName(
-                      c.id === conversacionId,
-                      noLeidos,
-                    )}
-                    to={`/chat/${c.id}`}
-                    state={{ ordenFabricacionId: c.ordenFabricacionId }}
-                  >
-                    <span className="chat-page__recent-header">
-                      <span className="chat-page__recent-name">{nombre}</span>
-                      <Badge
-                        count={noLeidos}
-                        ariaLabel={`${noLeidos} mensajes sin leer`}
-                      />
-                    </span>
-                    {c.productoTitulo && (
-                      <span className="chat-page__recent-product">
-                        {c.productoTitulo}
-                      </span>
-                    )}
-                    {c.ultimoMensaje && (
-                      <span className="chat-page__recent-preview">
-                        {c.ultimoMensaje.contenido}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
+              return {
+                key: c.id,
+                to: `/chat/${c.id}`,
+                state: { ordenFabricacionId: c.ordenFabricacionId },
+                title:
+                  c.contraparte.username || c.contraparte.tagline || "Usuario",
+                trailing: (
+                  <Badge
+                    count={noLeidos}
+                    ariaLabel={`${noLeidos} mensajes sin leer`}
+                  />
+                ),
+                highlight: c.productoTitulo ?? undefined,
+                description: c.ultimoMensaje?.contenido,
+                active: c.id === conversacionId,
+                emphasized: noLeidos > 0,
+              };
             })}
-          </ul>
-        </aside>
-
-        <section className="chat-page__thread">
-          {conversacionId ? (
-            <ChatThread
-              key={conversacionId}
-              conversacionId={conversacionId}
-              ordenFabricacionId={ordenFabricacionId}
-              currentUserId={currentUserId}
-              conversacion={activeConversacion}
-              onDealUpdate={refreshConversaciones}
-              onConversacionCerrada={handleConversacionCerrada}
-              addToast={addToast}
-            />
-          ) : (
-            <p className="chat-page__placeholder">
-              Seleccioná una conversación para empezar a chatear.
-            </p>
-          )}
-        </section>
-      </div>
-
+          />
+        }
+      >
+        {conversacionId ? (
+          <ChatThread
+            key={conversacionId}
+            conversacionId={conversacionId}
+            ordenFabricacionId={ordenFabricacionId}
+            currentUserId={currentUserId}
+            conversacion={activeConversacion}
+            onDealUpdate={refreshConversaciones}
+            onConversacionCerrada={handleConversacionCerrada}
+            addToast={addToast}
+          />
+        ) : (
+          <EmptyState
+            size="sm"
+            title="Seleccioná una conversación para empezar a chatear."
+          />
+        )}
+      </SidebarLayout>
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </Layout>
   );

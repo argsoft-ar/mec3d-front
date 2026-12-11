@@ -1,0 +1,80 @@
+.meter {
+  --meter-color: var(--color-info);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/*
+ * Pista: <meter> nativo sin apariencia del sistema. El relleno lo pinta el navegador
+ * según `value` y se estiliza con sus pseudo-elementos (WebKit/Blink y Gecko).
+ * El alto va en una variable: los % no resuelven dentro del shadow tree del <meter>.
+ */
+.meter__track {
+  --meter-track-height: 4px;
+
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--meter-track-height);
+  margin: 0;
+  border: 0;
+  background: var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.meter__track::-webkit-meter-bar {
+  height: var(--meter-track-height);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+}
+
+.meter__track::-webkit-meter-optimum-value,
+.meter__track::-webkit-meter-suboptimum-value,
+.meter__track::-webkit-meter-even-less-good-value {
+  height: var(--meter-track-height);
+  border-radius: var(--radius-sm);
+  background: var(--meter-color);
+  transition:
+    width var(--transition-base),
+    background-color var(--transition-base);
+}
+
+.meter__track::-moz-meter-bar {
+  border-radius: var(--radius-sm);
+  background: var(--meter-color);
+}
+
+.meter__label {
+  font-size: var(--font-size-xs);
+  color: var(--meter-color);
+  text-align: end;
+}
+
+/* Tonos */
+.meter--danger {
+  --meter-color: var(--color-danger);
+}
+
+.meter--warning {
+  --meter-color: var(--color-warning);
+}
+
+.meter--success {
+  --meter-color: var(--color-success);
+}
+
+.meter--info {
+  --meter-color: var(--color-info);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter__track::-webkit-meter-optimum-value,
+  .meter__track::-webkit-meter-suboptimum-value,
+  .meter__track::-webkit-meter-even-less-good-value {
+    transition: none;
+  }
+}
