@@ -1,0 +1,6 @@
+.prompt-dialog__counter {
+  display: block;
+  text-align: right;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}

@@ -1,0 +1,90 @@
+.tag {
+  --tag-color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--tag-color);
+  background: color-mix(in srgb, var(--tag-color) 12%, transparent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+/* Colores */
+.tag--neutral {
+  --tag-color: var(--color-text-muted);
+}
+
+.tag--success {
+  --tag-color: var(--color-success);
+}
+
+.tag--warning {
+  --tag-color: var(--color-warning);
+}
+
+.tag--danger {
+  --tag-color: var(--color-danger);
+}
+
+.tag--info {
+  --tag-color: var(--color-info);
+}
+
+/* Tamaños */
+.tag--sm {
+  padding: 2px var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+/* Relleno */
+.tag--solid {
+  background: var(--tag-color);
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tag--outline {
+  background: transparent;
+  color: var(--tag-color);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Forma */
+.tag--pill {
+  border-radius: var(--radius-full);
+}
+
+/* Botón de quitar */
+.tag__remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-danger);
+  font-size: var(--font-size-base);
+  line-height: 1;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  opacity: 0.7;
+  transition: opacity var(--transition-fast);
+}
+
+.tag--solid .tag__remove {
+  color: inherit;
+}
+
+.tag__remove:hover {
+  opacity: 1;
+}
+
+.tag__remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
+}

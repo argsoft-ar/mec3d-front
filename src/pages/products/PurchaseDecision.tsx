@@ -8,7 +8,7 @@ import Header from "../../components/Header/Header";
 import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
 import FormField from "../../components/Form/FormField";
-import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
+import TagList from "../../components/Tag/TagList";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import { useToast } from "../../hooks/useToast";
@@ -23,7 +23,11 @@ import {
 } from "../../utils/product.util";
 import type { Product } from "../../interfaces/product.interface";
 import type { ButtonVariant } from "../../types";
-import "./PurchaseDecision.css";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import Grid from "../../components/Grid/Grid";
+import Stack from "../../components/Stack/Stack";
+import Text from "../../components/Text/Text";
 
 type ChosenPath = "download" | "fabricacion" | null;
 
@@ -193,7 +197,7 @@ function PurchaseDecision() {
   if (!product)
     return (
       <Layout>
-        <p style={{ padding: "2rem" }}>Producto no encontrado.</p>
+        <EmptyState size="lg" title="Producto no encontrado." />
         <ToastContainer toasts={toasts} onRemove={removeToast} />
       </Layout>
     );
@@ -218,54 +222,53 @@ function PurchaseDecision() {
         subtitle="Elegí cómo querés recibir tu pieza."
       />
 
-      <div className="purchase-decision__summary">
-        <span className="purchase-decision__tecnologia">
-          {product.tecnologia}
-        </span>
-        <MaterialTagList items={product.materiales} />
-      </div>
+      <Stack gap="lg">
+        <Stack direction="row" gap="sm" wrap>
+          <Text weight="semibold">{product.tecnologia}</Text>
+          <TagList items={product.materiales} ariaLabel="Materiales" />
+        </Stack>
 
-      <div className="purchase-decision__options">
-        {purchaseOptions.map((option) => (
-          <Card
-            key={option.title}
-            variant="option"
-            className="purchase-decision__option"
-            icon={option.icon}
-            title={option.title}
-            text={option.text}
-            list={option.steps}
-            footer={
-              <Button
-                title={option.buttonTitle}
-                variant={option.buttonVariant}
-                fullWidth
-                loading={activePath === option.processingKey}
-                disabled={activePath !== null}
-                onClick={option.onClick}
-              />
-            }
-          >
-            {option.extra}
-          </Card>
-        ))}
-      </div>
+        <Grid columns={2} gap="lg">
+          {purchaseOptions.map((option) => (
+            <Card
+              key={option.title}
+              variant="option"
+              icon={option.icon}
+              title={option.title}
+              text={option.text}
+              list={option.steps}
+              footer={
+                <Button
+                  title={option.buttonTitle}
+                  variant={option.buttonVariant}
+                  fullWidth
+                  loading={activePath === option.processingKey}
+                  disabled={activePath !== null}
+                  onClick={option.onClick}
+                />
+              }
+            >
+              {option.extra}
+            </Card>
+          ))}
+        </Grid>
 
-      {descarga.pendingCompraId && (
-        <div className="purchase-decision__actions">
-          <Button
-            title="Reintentar pago"
-            variant="primary"
-            loading={descarga.paying}
-            onClick={descarga.reintentarPago}
-          />
-          <Button
-            title="Ir a Mis Compras"
-            variant="ghost"
-            onClick={() => navigate("/account/purchases")}
-          />
-        </div>
-      )}
+        {descarga.pendingCompraId && (
+          <ButtonGroup>
+            <Button
+              title="Reintentar pago"
+              variant="primary"
+              loading={descarga.paying}
+              onClick={descarga.reintentarPago}
+            />
+            <Button
+              title="Ir a Mis Compras"
+              variant="ghost"
+              onClick={() => navigate("/account/purchases")}
+            />
+          </ButtonGroup>
+        )}
+      </Stack>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </Layout>

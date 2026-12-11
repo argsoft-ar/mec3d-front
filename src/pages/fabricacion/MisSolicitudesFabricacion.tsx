@@ -7,7 +7,14 @@ import Header from "../../components/Header/Header";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import PageLoader from "../../components/PageLoader/PageLoader";
-import SolicitudFabricacionCard from "../../components/SolicitudFabricacionCard/SolicitudFabricacionCard";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import Card from "../../components/Card/Card";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import FormField from "../../components/Form/FormField";
+import Grid from "../../components/Grid/Grid";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import KeyValueList from "../../components/KeyValueList/KeyValueList";
+import Tag from "../../components/Tag/Tag";
 import { useToast } from "../../hooks/useToast";
 import {
   ordenFabricacionService,
@@ -21,7 +28,7 @@ import {
 import { compraPagada, mensajeReembolso } from "../../utils/estado.util";
 import { rutaDisenoOrden } from "../../utils/redirect.util";
 import type { OrdenFabricacionListItem } from "../../interfaces";
-import "./MisSolicitudesFabricacion.css";
+import { buildSolicitudCardModel } from "./solicitudCard.model";
 
 const BREADCRUMB_ITEMS = [
   { label: "Inicio", path: "/" },
@@ -135,34 +142,67 @@ function MisSolicitudesFabricacion() {
     if (loading) return <PageLoader />;
     if (ordenes.length === 0) {
       return (
-        <p className="mis-solicitudes__empty">
-          No tenés solicitudes de fabricación pendientes.
-        </p>
+        <EmptyState
+          size="sm"
+          title="No tenés solicitudes de fabricación pendientes."
+        />
       );
     }
     return (
-      <div className="mis-solicitudes__list">
-        {ordenes.map((orden) => (
-          <SolicitudFabricacionCard
-            key={orden.id}
-            orden={orden}
-            downloading={downloadingId === orden.id}
-            onDescargar={() => handleDescargar(orden)}
-            onConfirmarEntrega={() => openConfirmarEntrega(orden.id)}
-            onCancelar={() => setCancelando(orden)}
-            onAbrirChat={() =>
-              navigate(`/chat/${orden.conversacionId}`, {
-                state: { ordenFabricacionId: orden.id },
-              })
-            }
-            onVerDiseno={() =>
-              navigate(rutaDisenoOrden(orden.id), {
-                state: { conversacionId: orden.conversacionId },
-              })
-            }
-          />
-        ))}
-      </div>
+      <Grid minItemWidth="lg" gap="sm">
+        {ordenes.map((orden) => {
+          const model = buildSolicitudCardModel(
+            orden,
+            downloadingId === orden.id,
+            {
+              onDescargar: () => handleDescargar(orden),
+              onConfirmarEntrega: () => openConfirmarEntrega(orden.id),
+              onCancelar: () => setCancelando(orden),
+              onAbrirChat: () =>
+                navigate(`/chat/${orden.conversacionId}`, {
+                  state: { ordenFabricacionId: orden.id },
+                }),
+              onVerDiseno: () =>
+                navigate(rutaDisenoOrden(orden.id), {
+                  state: { conversacionId: orden.conversacionId },
+                }),
+            },
+          );
+          return (
+            <Card
+              key={orden.id}
+              as="article"
+              variant="outlined"
+              fullHeight
+              title={orden.productoTitulo}
+              actions={
+                <Tag
+                  label={model.estado.label}
+                  variant={model.estado.variant}
+                  appearance="solid"
+                  shape="pill"
+                  size="sm"
+                />
+              }
+              footer={
+                <ButtonGroup align="stretch" gap="sm" items={model.actions} />
+              }
+            >
+              {model.notes.map((note) => (
+                <InlineAlert
+                  key={note.key}
+                  variant={note.variant}
+                  size="small"
+                  live={note.variant === "danger" ? "polite" : "off"}
+                >
+                  {note.text}
+                </InlineAlert>
+              ))}
+              <KeyValueList items={model.rows} />
+            </Card>
+          );
+        })}
+      </Grid>
     );
   };
 
@@ -188,24 +228,20 @@ function MisSolicitudesFabricacion() {
         onConfirm={handleConfirmarEntrega}
         onCancel={() => setConfirmandoId(null)}
       >
-        <label
-          className="mis-solicitudes__codigo-input"
-          htmlFor="codigo-entrega"
-        >
-          <KeyRound size={16} strokeWidth={2} />
-          <input
-            id="codigo-entrega"
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            value={codigoInput}
-            onChange={(e) =>
-              setCodigoInput(e.target.value.replaceAll(/\D/g, "").slice(0, 6))
-            }
-            placeholder="000000"
-            autoComplete="one-time-code"
-          />
-        </label>
+        <FormField
+          label="Código de entrega"
+          name="codigo-entrega"
+          inputMode="numeric"
+          maxLength={6}
+          value={codigoInput}
+          onChange={(e) =>
+            setCodigoInput(e.target.value.replaceAll(/\D/g, "").slice(0, 6))
+          }
+          placeholder="000000"
+          autoComplete="one-time-code"
+          leftElement={<KeyRound size={16} strokeWidth={2} />}
+          fullWidth
+        />
       </ConfirmDialog>
 
       <ConfirmDialog

@@ -8,14 +8,16 @@ import type {
   TableAction,
 } from "../../components/DataTable/DataTable.types";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
+import FilterPanel from "../../components/Filter/FilterPanel";
+import type { FilterField } from "../../components/Filter/FilterPanel.types";
 import FormField from "../../components/Form/FormField";
 import Button from "../../components/Button/Button";
 import InlineAlert from "../../components/InlineAlert/InlineAlert";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
-import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
 import SpecGrid from "../../components/SpecGrid/SpecGrid";
 import ToastContainer from "../../components/Toast/ToastContainer";
-import type { MaterialTagListItem } from "../../components/MaterialTag/MaterialTagList.types";
+import type { TagListItem } from "../../components/Tag/TagList.types";
 import { useToast } from "../../hooks/useToast";
 import { useAdminShell } from "../../hooks/useAdminShell";
 import { usePayoutsPorVendedor } from "../../hooks/usePayoutsPorVendedor";
@@ -45,7 +47,7 @@ function nombreVendedor(usuario: { email: string; username: string | null }) {
 }
 
 function renderEstadoCuenta(row: PayoutsPorVendedorFila) {
-  const items: MaterialTagListItem[] = [];
+  const items: TagListItem[] = [];
   if (!row.usuario.cuentaMercadopago) {
     items.push({ label: "Sin cuenta configurada", variant: "danger" });
   } else if (row.cuentaEnCooldown) {
@@ -63,7 +65,7 @@ function renderEstadoCuenta(row: PayoutsPorVendedorFila) {
     });
   }
   return (
-    <MaterialTagList
+    <TagList
       items={items}
       size="sm"
       direction="column"
@@ -118,7 +120,7 @@ const MOVIMIENTO_COLUMNS: ColumnDef<MovimientoPendienteVendedor>[] = [
     header: "Compra",
     width: 100,
     renderCell: (value) => shortId(String(value)),
-    cellTitle: (value) => String(value),
+    cellTitle: String,
   },
   {
     key: "liberadoEn",
@@ -139,9 +141,9 @@ const MOVIMIENTO_COLUMNS: ColumnDef<MovimientoPendienteVendedor>[] = [
     width: 240,
     renderCell: (_value, row) => {
       if (row.pagable) {
-        return <MaterialTag label="Pagable" variant="success" size="sm" />;
+        return <Tag label="Pagable" variant="success" size="sm" />;
       }
-      const items: MaterialTagListItem[] = row.motivos.map((m) => ({
+      const items: TagListItem[] = row.motivos.map((m) => ({
         label:
           m === "en_retencion" && row.liberableDesde
             ? `En retención hasta ${formatDateTime(row.liberableDesde)}`
@@ -150,7 +152,7 @@ const MOVIMIENTO_COLUMNS: ColumnDef<MovimientoPendienteVendedor>[] = [
         key: m,
       }));
       return (
-        <MaterialTagList
+        <TagList
           items={items}
           size="sm"
           direction="column"
@@ -286,6 +288,40 @@ function AdminTransferenciasPage() {
       onClick: (row) => navigate(compraDetallePath(row.compraId)),
     },
   ];
+
+  const historialFilterFields: FilterField[] = [
+    {
+      kind: "search",
+      id: "admin-historial-referencia",
+      label: "Referencia",
+      placeholder: "Buscar por referencia",
+      value: historial.referencia,
+      onChange: historial.setReferencia,
+      clearable: true,
+    },
+    {
+      kind: "date-range",
+      id: "admin-historial-pagado",
+      from: {
+        label: "Pagado desde",
+        value: historial.desde,
+        onChange: historial.setDesde,
+      },
+      to: {
+        label: "Pagado hasta",
+        value: historial.hasta,
+        onChange: historial.setHasta,
+      },
+      error: historial.rangoError,
+    },
+  ];
+
+  // El filtro por vendedor tiene su propio "Quitar filtro"; acá solo se limpian los de la barra.
+  function limpiarFiltrosHistorial() {
+    historial.setReferencia("");
+    historial.setDesde("");
+    historial.setHasta("");
+  }
 
   function seleccionarPagables() {
     if (!vendedorActivo) return;
@@ -466,6 +502,12 @@ function AdminTransferenciasPage() {
             {`Mostrando solo transferencias a ${nombreVendedor(historial.vendedor)} (${historial.vendedor.email}).`}
           </InlineAlert>
         )}
+        <FilterPanel
+          layout="bar"
+          fields={historialFilterFields}
+          labels={{ heading: "Filtros del historial de transferencias" }}
+          onReset={limpiarFiltrosHistorial}
+        />
         <DataTable
           ariaLabel="Historial de transferencias"
           columns={HISTORIAL_COLUMNS}
@@ -478,33 +520,6 @@ function AdminTransferenciasPage() {
             <Button title="Reintentar" variant="outline" onClick={historial.reload} />
           }
           emptyMessage="No hay transferencias que coincidan con los filtros."
-          serverSearch={{
-            value: historial.referencia,
-            onChange: historial.setReferencia,
-            placeholder: "Buscar por referencia",
-            ariaLabel: "Buscar transferencias por referencia",
-          }}
-          toolbarActions={
-            <>
-              <FormField
-                label="Pagado desde"
-                name="admin-historial-desde"
-                type="date"
-                value={historial.desde}
-                max={historial.hasta || undefined}
-                onChange={(e) => historial.setDesde(e.target.value)}
-              />
-              <FormField
-                label="Pagado hasta"
-                name="admin-historial-hasta"
-                type="date"
-                value={historial.hasta}
-                min={historial.desde || undefined}
-                onChange={(e) => historial.setHasta(e.target.value)}
-                error={historial.rangoError}
-              />
-            </>
-          }
           onRowClick={(row) => navigate(compraDetallePath(row.compraId))}
           getRowActionLabel={(row) =>
             `Ver la compra ${shortId(row.compraId)} de esta transferencia`

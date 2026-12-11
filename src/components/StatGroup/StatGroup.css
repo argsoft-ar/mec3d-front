@@ -1,27 +1,62 @@
-.stat-group {
+/* ── Stat ────────────────────────────────────────────────────────────── */
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.stat__value {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  line-height: 1.1;
+}
+
+.stat--md .stat__value {
+  font-size: var(--font-size-2xl);
+}
+
+.stat__label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.stat__caption {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+/* En cards: el valor respira respecto del título de la card */
+.stat-group--cards .stat__value {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+/* ── Group: cards ────────────────────────────────────────────────────── */
+.stat-group--cards {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-4);
 }
 
-.stat-group__value {
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-primary);
-  line-height: 1.1;
-  margin-top: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.stat-group__caption {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  margin-top: var(--space-1);
-}
-
 @media (min-width: 768px) {
-  .stat-group {
+  .stat-group--cards {
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: var(--space-5);
+  }
+}
+
+/* ── Group: inline ───────────────────────────────────────────────────── */
+.stat-group--inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+@media (max-width: 640px) {
+  .stat-group--inline {
+    gap: var(--space-6);
   }
 }

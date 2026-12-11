@@ -6,10 +6,11 @@ import Form from "../../components/Form/Form";
 import FormField from "../../components/Form/FormField";
 import Button from "../../components/Button/Button";
 import BrandPanel from "../../components/BrandPanel/BrandPanel";
+import SplitPanelLayout from "../../components/SplitPanelLayout/SplitPanelLayout";
 import PasswordStrengthHint from "./PasswordStrengthHint";
-import UsernameStatus from "../../components/UsernameStatus/UsernameStatus";
+import StatusIndicator from "../../components/StatusIndicator/StatusIndicator";
+import { usernameStatusIndicator } from "../../utils/username.util";
 import type { FormFieldType, SelectOption } from "../../types";
-import "./Register.css";
 
 interface FieldDefinition {
   name: string;
@@ -75,7 +76,7 @@ function Register() {
       placeholder: "tu_usuario",
       value: formData.username,
       onChange: handleChange("username"),
-      rightElement: <UsernameStatus status={usernameStatus} />,
+      rightElement: <StatusIndicator {...usernameStatusIndicator(usernameStatus)} />,
       hint: usernameHint,
       error: usernameError,
     },
@@ -151,72 +152,48 @@ function Register() {
   ];
 
   return (
-    <div className="login-page">
-      <BrandPanel />
+    <SplitPanelLayout
+      aside={<BrandPanel />}
+      logo="MEC3D"
+      subtitle="Marketplace de piezas mecánicas"
+      title="Creá tu cuenta"
+      error={error}
+      footer={
+        <>
+          ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
+        </>
+      }
+    >
+      <Form onSubmit={handleSubmit} columns={1}>
+        {fields.map((field) => (
+          <FormField
+            key={field.name}
+            label={field.label}
+            name={field.name}
+            type={field.type}
+            value={field.value}
+            onChange={field.onChange}
+            placeholder={field.placeholder}
+            toggleable={field.toggleable}
+            options={field.options}
+            error={field.error}
+            disabled={field.disabled}
+            hint={field.hint}
+            rightElement={field.rightElement}
+            required
+          />
+        ))}
 
-      <div className="login-panel">
-        <div className="login-card">
-          <div className="login-header">
-            <h1 className="login-logo">MEC3D</h1>
-            <p className="login-subtitle">Marketplace de piezas mecánicas</p>
-          </div>
-
-          <h2 className="login-title">Creá tu cuenta</h2>
-
-          {error && (
-            <div className="login-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          <div className="login-form-fields">
-            <Form onSubmit={handleSubmit} columns={1}>
-              {fields.map((field, i) => (
-                <div
-                  key={field.name}
-                  className="login-field-wrapper"
-                  style={{ animationDelay: `${0.1 + i * 0.08}s` }}
-                >
-                  <FormField
-                    label={field.label}
-                    name={field.name}
-                    type={field.type}
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder={field.placeholder}
-                    toggleable={field.toggleable}
-                    options={field.options}
-                    error={field.error}
-                    disabled={field.disabled}
-                    hint={field.hint}
-                    rightElement={field.rightElement}
-                    required
-                  />
-                </div>
-              ))}
-
-              <div
-                className="login-field-wrapper"
-                style={{ animationDelay: `${0.1 + fields.length * 0.08}s` }}
-              >
-                <Button
-                  title={loading ? "Registrando..." : "Registrarse"}
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={loading}
-                />
-              </div>
-            </Form>
-          </div>
-
-          <p className="login-register-link">
-            ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
-          </p>
-        </div>
-      </div>
-    </div>
+        <Button
+          title={loading ? "Registrando..." : "Registrarse"}
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          loading={loading}
+        />
+      </Form>
+    </SplitPanelLayout>
   );
 }
 

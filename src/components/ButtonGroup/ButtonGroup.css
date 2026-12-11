@@ -1,0 +1,62 @@
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* Reset de <fieldset> (raíz cuando hay `ariaLabel`). */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.button-group--gap-sm {
+  gap: var(--space-2);
+}
+
+.button-group--gap-md {
+  gap: var(--space-3);
+}
+
+.button-group--column {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.button-group--row.button-group--align-center {
+  justify-content: center;
+}
+
+.button-group--row.button-group--align-end {
+  justify-content: flex-end;
+}
+
+.button-group--row.button-group--align-between {
+  justify-content: space-between;
+}
+
+.button-group--row.button-group--align-stretch {
+  width: 100%;
+}
+
+.button-group--row.button-group--align-stretch > * {
+  flex: 1 1 140px;
+}
+
+@media (max-width: 480px) {
+  .button-group--row.button-group--align-stretch {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .button-group--row.button-group--align-stretch > * {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .button-group--stack-mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

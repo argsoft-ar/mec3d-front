@@ -13,7 +13,7 @@ import {
   Layers,
   LayoutGrid,
   Ruler,
-  Tag,
+  Tag as TagIcon,
   Weight,
   Wrench,
 } from "lucide-react";
@@ -21,8 +21,13 @@ import Layout from "../../components/Layout/Layout";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb";
 import Button from "../../components/Button/Button";
 import Header from "../../components/Header/Header";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
-import MaterialTagList from "../../components/MaterialTag/MaterialTagList";
+import Card from "../../components/Card/Card";
+import Grid from "../../components/Grid/Grid";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import MediaFrame from "../../components/MediaFrame/MediaFrame";
+import Tag from "../../components/Tag/Tag";
+import TagList from "../../components/Tag/TagList";
+import Text from "../../components/Text/Text";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import SpecGrid from "../../components/SpecGrid/SpecGrid";
 import ToastContainer from "../../components/Toast/ToastContainer";
@@ -40,7 +45,6 @@ import {
 import { rutaChat } from "../../utils/redirect.util";
 import type { SpecGridItem } from "../../components/SpecGrid/SpecGrid.types";
 import type { DisenoOrden } from "../../interfaces";
-import "./DisenoEspecificaciones.css";
 
 const ModelViewer3D = lazy(
   () => import("../../components/ModelViewer3D/ModelViewer3D"),
@@ -78,7 +82,7 @@ function buildSpecItems(diseno: DisenoOrden): SpecGridItem[] {
     {
       label: "Categoría",
       value: texto(diseno.categoria),
-      icon: <Tag {...ICON_PROPS} />,
+      icon: <TagIcon {...ICON_PROPS} />,
     },
     {
       label: "Tecnología",
@@ -89,7 +93,7 @@ function buildSpecItems(diseno: DisenoOrden): SpecGridItem[] {
       label: "Materiales",
       value:
         diseno.materiales.length > 0 ? (
-          <MaterialTagList items={diseno.materiales} size="sm" />
+          <TagList items={diseno.materiales} size="sm" ariaLabel="Materiales" />
         ) : null,
       icon: <Box {...ICON_PROPS} />,
     },
@@ -156,7 +160,6 @@ function renderVisor3D(
           <ModelViewer3D
             url={preview.url}
             format={preview.format ?? formato}
-            className="diseno-especificaciones__canvas"
             onPreviewError={preview.renovarSiExpiro}
           />
         </Suspense>
@@ -165,11 +168,7 @@ function renderVisor3D(
     );
   if (preview.status === "loading" || preview.status === "idle")
     return <PageLoader label="Cargando visor 3D..." />;
-  return (
-    <p className="diseno-especificaciones__placeholder">
-      La vista previa 3D no está disponible.
-    </p>
-  );
+  return null;
 }
 
 function DisenoEspecificaciones() {
@@ -217,12 +216,11 @@ function DisenoEspecificaciones() {
 
   if (!data || !diseno)
     return (
-      <Layout>
+      <Layout gap="lg">
         <Breadcrumb items={BREADCRUMB_ITEMS} />
-        <div className="diseno-especificaciones__message" role="alert">
-          <p>{ERROR_MESSAGES[error ?? "notFound"]}</p>
-          {volverButton}
-        </div>
+        <InlineAlert variant="danger" actions={volverButton}>
+          {ERROR_MESSAGES[error ?? "notFound"]}
+        </InlineAlert>
         <ToastContainer toasts={toasts} onRemove={removeToast} />
       </Layout>
     );
@@ -230,61 +228,54 @@ function DisenoEspecificaciones() {
   const estado = estadoOrdenVisual(data.estado);
 
   return (
-    <Layout>
+    <Layout gap="lg">
       <Breadcrumb items={BREADCRUMB_ITEMS} />
-      <div className="diseno-especificaciones">
-        <Header
-          eyebrow="Especificaciones del diseño"
-          title={diseno.titulo}
-          meta={
-            <>
-              <MaterialTag
-                label={estado.label}
-                variant={estado.variant}
-                size="sm"
-              />
-              <span className="diseno-especificaciones__material">
-                Material solicitado:{" "}
-                <strong>{texto(data.material) || "Sin especificar"}</strong>
-              </span>
-            </>
-          }
-          actions={volverButton}
-          actionsPlacement="end"
-        />
+      <Header
+        eyebrow="Especificaciones del diseño"
+        title={diseno.titulo}
+        meta={
+          <>
+            <Tag label={estado.label} variant={estado.variant} size="sm" />
+            <Text>
+              Material solicitado:{" "}
+              <Text tone="primary" weight="bold">
+                {texto(data.material) || "Sin especificar"}
+              </Text>
+            </Text>
+          </>
+        }
+        actions={volverButton}
+        actionsPlacement="end"
+      />
 
-        <section
-          className={`diseno-especificaciones__media${conPreview3D ? " diseno-especificaciones__media--with-3d" : ""}`}
-        >
-          <div className="diseno-especificaciones__image-wrapper">
-            {diseno.imagenUrl ? (
-              <img
-                className="diseno-especificaciones__image"
-                src={diseno.imagenUrl}
-                alt={diseno.titulo}
-              />
-            ) : (
-              <p className="diseno-especificaciones__placeholder">
-                Sin imagen disponible
-              </p>
-            )}
-          </div>
-          {conPreview3D && (
-            <div className="diseno-especificaciones__viewer">
-              {renderVisor3D(preview, diseno.formato ?? "")}
-            </div>
-          )}
-        </section>
+      <Grid columns={conPreview3D ? 2 : 1} gap="lg">
+        <MediaFrame placeholder="Sin imagen disponible">
+          {diseno.imagenUrl ? (
+            <img src={diseno.imagenUrl} alt={diseno.titulo} />
+          ) : null}
+        </MediaFrame>
+        {conPreview3D && (
+          <MediaFrame placeholder="La vista previa 3D no está disponible.">
+            {renderVisor3D(preview, diseno.formato ?? "")}
+          </MediaFrame>
+        )}
+      </Grid>
 
-        <section className="diseno-especificaciones__section">
-          <h2 className="diseno-especificaciones__section-title">
-            Características
-          </h2>
-          <SpecGrid items={buildSpecItems(diseno)} />
-        </section>
+      <Card
+        as="section"
+        variant="section"
+        headingLevel={2}
+        title="Características"
+      >
+        <SpecGrid items={buildSpecItems(diseno)} />
+      </Card>
 
-        <section className="diseno-especificaciones__download">
-          {data.puedeDescargar ? (
+      <Card
+        as="section"
+        variant="section"
+        footerAlign="start"
+        footer={
+          data.puedeDescargar ? (
             <Button
               title="Descargar archivo"
               variant="primary"
@@ -294,16 +285,14 @@ function DisenoEspecificaciones() {
               onClick={() => void descargar()}
             />
           ) : (
-            <output className="diseno-especificaciones__note">
-              <Info {...ICON_PROPS} aria-hidden="true" />
-              <span>{AVISO_DESCARGA}</span>
-            </output>
-          )}
-        </section>
-      </div>
+            <InlineAlert variant="info" icon={<Info {...ICON_PROPS} />}>
+              {AVISO_DESCARGA}
+            </InlineAlert>
+          )
+        }
+      />
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </Layout>
   );
 }
-
 export default DisenoEspecificaciones;

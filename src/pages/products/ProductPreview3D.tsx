@@ -6,6 +6,10 @@ import Button from "../../components/Button/Button";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import ToastContainer from "../../components/Toast/ToastContainer";
 import Watermark from "../../components/Watermark/Watermark";
+import Header from "../../components/Header/Header";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import MediaFrame from "../../components/MediaFrame/MediaFrame";
+import EmptyState from "../../components/EmptyState/EmptyState";
 import { productService } from "../../services/product.service";
 import { getErrorMessage, isNotFoundError } from "../../services/http.client";
 import { useToast } from "../../hooks/useToast";
@@ -13,7 +17,7 @@ import { usePreview3D } from "../../hooks/usePreview3D";
 import { esPlanoTecnico } from "../../utils/product.util";
 import type { Preview3DStatus } from "../../hooks/usePreview3D";
 import type { Product } from "../../interfaces/product.interface";
-import "./ProductPreview3D.css";
+
 
 const ModelViewer3D = lazy(
   () => import("../../components/ModelViewer3D/ModelViewer3D"),
@@ -68,7 +72,7 @@ function ProductPreview3D() {
   if (!product)
     return (
       <Layout>
-        <p style={{ padding: "2rem" }}>Producto no encontrado.</p>
+        <EmptyState title="Producto no encontrado." size="lg" />
         <ToastContainer toasts={toasts} onRemove={removeToast} />
       </Layout>
     );
@@ -85,7 +89,6 @@ function ProductPreview3D() {
             <ModelViewer3D
               url={preview.url}
               format={preview.format ?? product.format}
-              className="product-preview-3d__canvas"
               onPreviewError={preview.renovarSiExpiro}
               errorMessage={
                 preview.degradado ? DEGRADED_VIEWER_ERROR : undefined
@@ -99,17 +102,15 @@ function ProductPreview3D() {
     if (preview.status === "loading" || preview.status === "idle") {
       return <PageLoader label="Cargando visor 3D..." />;
     }
-    return (
-      <p className="product-preview-3d__no-file">
-        {PREVIEW_MESSAGES[preview.status]}
-      </p>
-    );
+    return <EmptyState title={PREVIEW_MESSAGES[preview.status]} />;
   };
 
   return (
     <Layout>
-      <div className="product-preview-3d">
-        <header className="product-preview-3d__header">
+      <Header
+        title={product.title}
+        actionsPlacement="end"
+        actions={
           <Button
             title="Volver"
             icon={<ArrowLeft size={18} strokeWidth={2} />}
@@ -117,20 +118,18 @@ function ProductPreview3D() {
             variant="ghost"
             onClick={() => navigate(`/product/${id}`)}
           />
-          <div className="product-preview-3d__heading">
-            <h1 className="product-preview-3d__title">{product.title}</h1>
-            {preview.degradado && preview.status === "ready" && (
-              <output className="product-preview-3d__notice">
-                {DEGRADED_NOTICE}
-              </output>
-            )}
-          </div>
-        </header>
+        }
+        meta={
+          preview.degradado &&
+          preview.status === "ready" && (
+            <InlineAlert variant="info" size="small">
+              {DEGRADED_NOTICE}
+            </InlineAlert>
+          )
+        }
+      />
 
-        <section className="product-preview-3d__viewer">
-          {renderViewer()}
-        </section>
-      </div>
+      <MediaFrame height="lg">{renderViewer()}</MediaFrame>
     </Layout>
   );
 }

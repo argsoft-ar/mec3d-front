@@ -26,7 +26,6 @@ import {
 import { Search, X } from "lucide-react";
 import InlineAlert from "../InlineAlert/InlineAlert";
 import type { ColumnDef, DataTableProps } from "./DataTable.types";
-import { ServerFilterSelect, ServerSearchField } from "./DataTableServerControls";
 import {
   getCellValue,
   isFromNestedInteractive,
@@ -36,7 +35,6 @@ import "./DataTable.css";
 
 const DEFAULT_ROWS_PER_PAGE_OPTIONS = [5, 10, 25];
 const EMPTY_FILTERABLE_FIELDS: never[] = [];
-const EMPTY_SERVER_FILTERS: never[] = [];
 
 function renderCellContent<T>(col: ColumnDef<T>, row: T): React.ReactNode {
   const value = getCellValue(row, String(col.key));
@@ -72,8 +70,6 @@ function DataTable<T extends { id: string | number }>({
   rowsPerPageOptions = DEFAULT_ROWS_PER_PAGE_OPTIONS,
   filterableFields = EMPTY_FILTERABLE_FIELDS,
   serverPagination,
-  serverSearch,
-  serverFilters = EMPTY_SERVER_FILTERS,
   onRowClick,
   getRowActionLabel,
   selection,
@@ -85,13 +81,11 @@ function DataTable<T extends { id: string | number }>({
   ariaLabel,
 }: Readonly<DataTableProps<T>>) {
   const hasActions = actions.length > 0;
-  const localSearch = searchable && !serverSearch;
+  const localSearch = searchable;
   const showSelectionCount = Boolean(selection && !selection.hideCount);
   const hasToolbar =
     localSearch ||
     filterableFields.length > 0 ||
-    Boolean(serverSearch) ||
-    serverFilters.length > 0 ||
     Boolean(toolbarActions) ||
     showSelectionCount;
   const columnCount =
@@ -302,9 +296,6 @@ function DataTable<T extends { id: string | number }>({
               </div>
             </FormControl>
           ))}
-          {serverFilters.map((filter) => (
-            <ServerFilterSelect key={filter.key} filter={filter} />
-          ))}
           {showSelectionCount && selectedCount > 0 && (
             <Typography
               component="output"
@@ -362,7 +353,6 @@ function DataTable<T extends { id: string | number }>({
               }}
             />
           )}
-          {serverSearch && <ServerSearchField search={serverSearch} />}
           {toolbarActions && (
             <div className="data-table__toolbar-actions">{toolbarActions}</div>
           )}

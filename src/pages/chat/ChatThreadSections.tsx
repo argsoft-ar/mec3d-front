@@ -1,6 +1,11 @@
 import { FileSearch, Trash2, XCircle } from "lucide-react";
 import Button from "../../components/Button/Button";
-import MaterialTag from "../../components/MaterialTag/MaterialTag";
+import ButtonGroup from "../../components/ButtonGroup/ButtonGroup";
+import Card from "../../components/Card/Card";
+import InlineAlert from "../../components/InlineAlert/InlineAlert";
+import Stack from "../../components/Stack/Stack";
+import Tag from "../../components/Tag/Tag";
+import Text from "../../components/Text/Text";
 import { formatPrice } from "../../utils/format.util";
 import type { EstadoVisual } from "../../utils/estado.util";
 import type { CompraDeOrden } from "../../hooks/useCompraDeOrden";
@@ -31,29 +36,33 @@ export function ThreadHeader({
   const variant = esFabricante ? "primary" : "outline";
   const CerrarIcon = cerrarChat?.eliminar ? Trash2 : XCircle;
   return (
-    <div className="chat-page__thread-header">
-      {productoTitulo && (
-        <h3 className="chat-page__product-title">{productoTitulo}</h3>
-      )}
-      <div className="chat-page__thread-actions">
-        {onVerDiseno && (
-          <Button
-            title={VER_DISENO_LABEL}
-            variant={variant}
-            icon={<FileSearch size={16} strokeWidth={2} />}
-            onClick={onVerDiseno}
-          />
-        )}
-        {cerrarChat && (
-          <Button
-            title={cerrarChat.label}
-            variant="danger"
-            icon={<CerrarIcon size={16} strokeWidth={2} />}
-            onClick={cerrarChat.onClick}
-          />
-        )}
-      </div>
-    </div>
+    <Card
+      variant="section"
+      size="sm"
+      title={productoTitulo ?? undefined}
+      actions={
+        onVerDiseno || cerrarChat ? (
+          <ButtonGroup gap="sm">
+            {onVerDiseno && (
+              <Button
+                title={VER_DISENO_LABEL}
+                variant={variant}
+                icon={<FileSearch size={16} strokeWidth={2} />}
+                onClick={onVerDiseno}
+              />
+            )}
+            {cerrarChat && (
+              <Button
+                title={cerrarChat.label}
+                variant="danger"
+                icon={<CerrarIcon size={16} strokeWidth={2} />}
+                onClick={cerrarChat.onClick}
+              />
+            )}
+          </ButtonGroup>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -61,10 +70,9 @@ export function ThreadHeader({
 export function ClosedChatNotice({ visible }: Readonly<{ visible: boolean }>) {
   if (!visible) return null;
   return (
-    <output className="chat-page__closed-notice">
-      <strong>Chat cerrado.</strong> La otra parte cerró este chat. Podés
-      eliminarlo de tus conversaciones.
-    </output>
+    <InlineAlert variant="neutral" icon={null} title="Chat cerrado.">
+      La otra parte cerró este chat. Podés eliminarlo de tus conversaciones.
+    </InlineAlert>
   );
 }
 
@@ -75,15 +83,17 @@ interface DealBarProps {
 
 export function DealBar({ label, sinOrden }: Readonly<DealBarProps>) {
   return (
-    <div className="chat-page__deal-bar">
-      <span>{label}</span>
+    <Stack gap="xs">
+      <Text size="md" tone="accent" weight="semibold">
+        {label}
+      </Text>
       {sinOrden && (
-        <span className="chat-page__deal-bar-note">
+        <Text tone="muted">
           Sin orden de fabricación asociada: no se puede aceptar un presupuesto
           desde este chat.
-        </span>
+        </Text>
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -122,8 +132,8 @@ export function PaymentPanel({
     esComprador && pagada ? ordenFabricacionId : undefined;
   const ordenDisputa = puedeDisputar ? ordenFabricacionId : undefined;
   return (
-    <div className="chat-page__delivery-code">
-      <MaterialTag
+    <ButtonGroup>
+      <Tag
         label={`Pago: ${estadoPago.label}`}
         variant={estadoPago.variant}
         size="sm"
@@ -150,7 +160,7 @@ export function PaymentPanel({
           onClick={() => onAbrirDisputa(ordenDisputa)}
         />
       )}
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -177,16 +187,22 @@ function BuyerNegotiation({
     aceptarLabel = `Aceptar presupuesto ${formatPrice(presupuesto)}`;
   }
   return (
-    <div className="chat-page__negotiation">
-      <p className="chat-page__negotiation-status">{status}</p>
-      <Button
-        title={aceptarLabel}
-        variant="primary"
-        disabled={presupuesto == null || !ordenFabricacionId}
-        loading={aceptando}
-        onClick={onAceptar}
-      />
-    </div>
+    <Card
+      variant="section"
+      footerAlign="between"
+      footer={
+        <>
+          <Text tone="muted">{status}</Text>
+          <Button
+            title={aceptarLabel}
+            variant="primary"
+            disabled={presupuesto == null || !ordenFabricacionId}
+            loading={aceptando}
+            onClick={onAceptar}
+          />
+        </>
+      }
+    />
   );
 }
 
@@ -206,17 +222,21 @@ function SellerNegotiation({
     proponerLabel = "Cambiar precio";
   }
   return (
-    <div className="chat-page__negotiation">
-      <p className="chat-page__negotiation-status">{status}</p>
-      <div className="chat-page__negotiation-actions">
-        <Button
-          title={proponerLabel}
-          variant="primary"
-          disabled={!ordenFabricacionId}
-          onClick={onProponer}
-        />
-      </div>
-    </div>
+    <Card
+      variant="section"
+      footerAlign="between"
+      footer={
+        <>
+          <Text tone="muted">{status}</Text>
+          <Button
+            title={proponerLabel}
+            variant="primary"
+            disabled={!ordenFabricacionId}
+            onClick={onProponer}
+          />
+        </>
+      }
+    />
   );
 }
 

@@ -1,84 +1,13 @@
-.add-product {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.add-product__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.add-product__title-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.add-product__icon {
-  color: var(--color-primary);
-  flex-shrink: 0;
-}
-
-.add-product__title {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.add-product__subtitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  margin-top: var(--space-1);
-}
-
-.add-product__card {
-  width: 100%;
-}
-
-.add-product__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
+/* Bloques que ocupan todo el ancho de la grilla de 2 columnas del Form */
+.add-product__span {
   grid-column: 1 / -1;
+}
+
+/* Separador de las acciones del formulario */
+.add-product__actions {
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
   margin-top: var(--space-2);
-}
-
-.add-product__specs-title {
-  grid-column: 1 / -1;
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin: var(--space-4) 0 0;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.add-product__uploads {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  grid-column: 1 / -1;
-}
-
-@media (min-width: 768px) {
-  .add-product__uploads {
-    flex-direction: row;
-  }
-
-  .add-product__upload-col {
-    flex: 1 1 50%;
-  }
-}
-
-.add-product__upload-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }
 
 .add-product__image-preview {

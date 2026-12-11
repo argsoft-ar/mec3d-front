@@ -48,6 +48,31 @@ export interface ProductListParams {
   disenadorId?: string;
 }
 
+/** Orden elegido en el catálogo ("relevance" se traduce a "recientes" en el backend). */
+export type ProductFilterSortBy =
+  | "relevance"
+  | "price_asc"
+  | "price_desc"
+  | "rating"
+  | "downloads";
+
+/** Estado (sin debounce) de los filtros del catálogo de productos. */
+export interface ProductFilterState {
+  search: string;
+  priceMin: string;
+  priceMax: string;
+  rating: number;
+  sortBy: ProductFilterSortBy;
+}
+
+export const DEFAULT_PRODUCT_FILTER_STATE: ProductFilterState = {
+  search: "",
+  priceMin: "",
+  priceMax: "",
+  rating: 0,
+  sortBy: "relevance",
+};
+
 /** Query de GET /productos/mis-disenos. */
 export interface MisDisenosParams {
   page?: number;

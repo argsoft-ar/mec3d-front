@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 
 export type InlineAlertVariant =
-  | "info"
-  | "success"
-  | "warning"
-  | "danger"
-  | "neutral";
+  "info" | "success" | "warning" | "danger" | "neutral";
 
 /**
  * Cómo anuncian los lectores de pantalla el aviso:
@@ -29,6 +25,11 @@ export interface InlineAlertProps {
   icon?: ReactNode;
   /** Acciones a la derecha/abajo del mensaje (p. ej. `<Button title="Reintentar" />`). */
   actions?: ReactNode;
+  /**
+   * Disposición de `actions`: `inline` a la derecha del mensaje (default) o
+   * `stacked` debajo, a lo ancho y apiladas (avisos con CTA principal).
+   */
+  actionsLayout?: "inline" | "stacked";
   /** Región viva. Default: "assertive" para `danger`, "polite" para el resto. */
   live?: InlineAlertLive;
   /** Tamaño. Default: "medium". */

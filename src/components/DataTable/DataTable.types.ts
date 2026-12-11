@@ -54,48 +54,6 @@ export interface ServerPagination {
 }
 
 /**
- * Búsqueda controlada por el servidor. La tabla NO filtra localmente: solo
- * muestra el campo y avisa los cambios; el consumidor debe pedir de nuevo las
- * filas (idealmente con debounce y volviendo a la página 0).
- */
-export interface ServerSearch {
-  /** Texto actual de búsqueda (controlado). */
-  value: string;
-  /** Se invoca en cada cambio del input y con `""` al limpiar. */
-  onChange: (value: string) => void;
-  /** Placeholder del input. Default: "Buscar...". */
-  placeholder?: string;
-  /** Nombre accesible del input. Default: el placeholder. */
-  ariaLabel?: string;
-}
-
-/** Opción de un filtro de servidor. */
-export interface ServerFilterOption {
-  label: string;
-  value: string;
-}
-
-/**
- * Filtro tipo select controlado por el servidor, renderizado en la toolbar.
- * La tabla no filtra localmente: el consumidor vuelve a pedir las filas en `onChange`.
- */
-export interface ServerFilter {
-  /** Identificador estable (key de React y `name` del select). */
-  key: string;
-  /** Etiqueta visible junto al select. */
-  label: string;
-  /** Valor seleccionado (controlado). `""` representa "todos". */
-  value: string;
-  options: ServerFilterOption[];
-  onChange: (value: string) => void;
-  /**
-   * Texto de la opción vacía (`value: ""`). Default: "Todos".
-   * Pasar `null` para no ofrecer opción vacía (filtro obligatorio).
-   */
-  allLabel?: string | null;
-}
-
-/**
  * Selección múltiple controlada. Agrega una columna de checkboxes y un
  * "seleccionar todo" que actúa sobre las filas visibles (página actual)
  * seleccionables; los ids de otras páginas se conservan.
@@ -120,25 +78,14 @@ export interface DataTableProps<T extends { id: string | number }> {
   emptyMessage?: string;
   stickyHeader?: boolean;
   maxHeight?: number | string;
-  /** Búsqueda local (filtra `rows` en cliente). Ignorado si se pasa `serverSearch`. */
+  /** Búsqueda local (filtra `rows` en cliente). Para filtros de servidor usar `FilterPanel` arriba de la tabla. */
   searchable?: boolean;
   pagination?: boolean;
   rowsPerPageOptions?: number[];
-  /** Filtros locales (filtran `rows` en cliente). Para paginación en servidor usar `serverFilters`. */
+  /** Filtros locales (filtran `rows` en cliente). Para filtros de servidor usar `FilterPanel` arriba de la tabla. */
   filterableFields?: FilterableField<T>[];
   /** Si se define, las filas ya vienen paginadas y la tabla no las vuelve a recortar. */
   serverPagination?: ServerPagination;
-  /**
-   * Búsqueda controlada por el servidor (no filtra localmente). Muestra un input
-   * siempre visible en la toolbar con botón para limpiar.
-   * @example serverSearch={{ value: q, onChange: setQ, placeholder: "Buscar por email u orden" }}
-   */
-  serverSearch?: ServerSearch;
-  /**
-   * Filtros select controlados por el servidor (no filtran localmente), en la toolbar.
-   * @example serverFilters={[{ key: "estado", label: "Estado", value: estado, options, onChange: setEstado }]}
-   */
-  serverFilters?: ServerFilter[];
   /**
    * Hace la fila clickeable (navegar a un detalle). La fila queda enfocable con
    * Tab y se activa con Enter/Espacio. Los clicks en botones de acciones,

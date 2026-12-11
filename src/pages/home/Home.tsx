@@ -14,10 +14,11 @@ import Layout from "../../components/Layout/Layout";
 import Header from "../../components/Header/Header";
 import Card from "../../components/Card/Card";
 import Button from "../../components/Button/Button";
-import ProductCard from "../../components/ProductCard/ProductCard";
+import Grid from "../../components/Grid/Grid";
 import PageLoader from "../../components/PageLoader/PageLoader";
 import { useRequireAuth } from "../../hooks/useRequireAuth";
 import { CATEGORIAS } from "../../utils/categoria.util";
+import ProductCatalogCard from "../shared/ProductCatalogCard";
 import "./Home.css";
 
 const ICON_SIZE = 64;
@@ -66,7 +67,7 @@ function Home() {
   }, []);
 
   return (
-    <Layout>
+    <Layout gap="lg">
       <Header
         title="MEC3D, todos los repuestos mecánicos o derivados que necesitas "
         accentText="en un solo lugar"
@@ -93,18 +94,14 @@ function Home() {
         }
       />
 
-      <section className="home-categories">
-        <h2 className="home-section-title">Categorías</h2>
-        <div className="home-categories__grid">
+      <Card as="section" variant="section" headingLevel={2} title="Categorías">
+        {/* Grilla destacada propia de Home (2 categorías grandes + resto): layout único, en Home.css */}
+        <Grid className="home-categories">
           {CATEGORIAS.map(({ nombre, etiqueta, descripcion, icon: Icon }) => (
             <Card
               key={nombre}
-              className="home-category-card"
-              icon={
-                <span className="home-category-icon">
-                  <Icon {...ICON_PROPS} />
-                </span>
-              }
+              className="home-categories__card"
+              icon={<Icon {...ICON_PROPS} />}
               title={etiqueta}
               text={descripcion}
               variant="elevated"
@@ -113,12 +110,16 @@ function Home() {
               }
             />
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Card>
 
-      <section className="home-services">
-        <h2 className="home-section-title">¿Por qué MEC3D?</h2>
-        <div className="home-services__grid">
+      <Card
+        as="section"
+        variant="section"
+        headingLevel={2}
+        title="¿Por qué MEC3D?"
+      >
+        <Grid columns={3} gap="sm" className="home-services">
           {SERVICES.map((service) => (
             <Card
               key={service.title}
@@ -129,35 +130,30 @@ function Home() {
               disableHover
             />
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Card>
 
-      <section className="home-featured">
-        <h2 className="home-section-title">
-          Plantillas destacadas{" "}
-          <ChartNoAxesCombined size={24} strokeWidth={1.5} />
-        </h2>
+      <Card
+        as="section"
+        variant="section"
+        headingLevel={2}
+        title="Plantillas destacadas"
+        icon={<ChartNoAxesCombined size={24} strokeWidth={1.5} />}
+      >
         {loading ? (
           <PageLoader />
         ) : (
-          <div className="home-featured__grid">
+          <Grid columns={4} gap="md">
             {products.map((product) => (
-              <ProductCard
+              <ProductCatalogCard
                 key={product.id}
-                title={product.title}
-                description={product.description}
-                imageUrl={product.imageUrl}
-                rating={product.rating}
-                downloads={product.downloads}
-                price={product.price}
-                tecnologia={product.tecnologia}
-                materiales={product.materiales}
-                onClick={() => navigate(`/product/${product.id}`)}
+                product={product}
+                onOpen={() => navigate(`/product/${product.id}`)}
               />
             ))}
-          </div>
+          </Grid>
         )}
-      </section>
+      </Card>
     </Layout>
   );
 }
