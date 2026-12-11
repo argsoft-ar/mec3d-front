@@ -83,6 +83,13 @@ function renderEstadoCobro(row: PayoutPendiente): React.ReactNode {
   return <TagList items={items} size="sm" direction="column" />;
 }
 
+/** Celda "Resolución": etiqueta de la resolución (+ nota del admin) o "Pendiente". */
+function renderResolucion(value: unknown, row: DisputaFila): string {
+  if (typeof value !== "string") return "Pendiente";
+  const resolucion = resolucionDisputaLabel(value as ResolucionDisputa);
+  return row.nota ? `${resolucion}: ${row.nota}` : resolucion;
+}
+
 const PAYOUT_COLUMNS: ColumnDef<PayoutPendiente>[] = [
   {
     key: "vendedor",
@@ -156,10 +163,7 @@ const DISPUTA_COLUMNS: ColumnDef<DisputaFila>[] = [
     header: "Resolución",
     width: 260,
     truncateLines: 3,
-    renderCell: (value, row) =>
-      typeof value === "string"
-        ? `${resolucionDisputaLabel(value as ResolucionDisputa)}${row.nota ? `: ${row.nota}` : ""}`
-        : "Pendiente",
+    renderCell: (value, row) => renderResolucion(value, row),
     cellTitle: (value, row) =>
       typeof value === "string" ? (row.nota ?? undefined) : undefined,
   },

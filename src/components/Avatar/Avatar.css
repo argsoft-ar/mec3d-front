@@ -11,6 +11,8 @@
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   line-height: 1;
+  /* Reset de <abbr title> (subrayado punteado del navegador). */
+  text-decoration: none;
 }
 
 .avatar--sm {

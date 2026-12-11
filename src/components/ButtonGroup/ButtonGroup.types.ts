@@ -23,7 +23,7 @@ export interface ButtonGroupProps {
   gap?: "sm" | "md";
   /** Apila en columna en pantallas chicas (≤640px). Default: false. */
   stackOnMobile?: boolean;
-  /** Nombre accesible del grupo (`role="group"`). */
+  /** Nombre accesible del grupo (la raíz pasa a ser un `<fieldset>`, rol "group"). */
   ariaLabel?: string;
   className?: string;
 }

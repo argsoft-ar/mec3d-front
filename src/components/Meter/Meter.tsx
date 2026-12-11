@@ -11,17 +11,14 @@ function Meter({
 }: Readonly<MeterProps>) {
   return (
     <div className={`meter meter--${tone} meter--w-${value} ${className}`.trim()}>
-      <div
+      <meter
         className="meter__track"
-        role="meter"
+        min={0}
+        max={100}
+        value={value}
         aria-label={ariaLabel}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={value}
         aria-valuetext={label}
-      >
-        <div className="meter__fill" />
-      </div>
+      />
       {label && (
         <span className="meter__label" aria-hidden="true">
           {label}

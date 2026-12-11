@@ -1,6 +1,61 @@
 import { useId } from "react";
-import type { CardProps } from "./Card.types";
+import type {
+  CardFooterClassOptions,
+  CardProps,
+  CardRootClassOptions,
+} from "./Card.types";
 import "./Card.css";
+
+/** Clases de la raíz según variante, tamaño, estado y slot `media`. */
+function getRootClasses({
+  variant,
+  size,
+  isClickable,
+  disableHover,
+  media,
+  mediaPosition,
+  mediaSize,
+  fullHeight,
+  selected,
+  tone,
+  width,
+  className,
+}: CardRootClassOptions): string {
+  return [
+    "card",
+    `card--${variant}`,
+    size === "md" ? "" : `card--${size}`,
+    isClickable ? "card--clickable" : "",
+    disableHover ? "card--no-hover" : "",
+    media ? `card--media-${mediaPosition} card--media-${mediaSize}` : "",
+    fullHeight ? "card--full-height" : "",
+    selected ? "card--selected" : "",
+    tone ? `card--tone-${tone}` : "",
+    width === "narrow" ? "card--narrow" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** Clases del pie según alineación y separador. */
+function getFooterClasses({
+  footerAlign,
+  footerDivider,
+}: CardFooterClassOptions): string {
+  return [
+    "card__footer",
+    `card__footer--${footerAlign}`,
+    footerDivider ? "" : "card__footer--plain",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** `base` + modificador de clamp de líneas (p. ej. "card__title card__title--lines-2"). */
+function getLinesClasses(base: string, lines: number | undefined): string {
+  return lines ? `${base} ${base}--lines-${lines}` : base;
+}
 
 /**
  * Superficie genérica: encabezado (ícono, título, subtítulo, meta, acciones),
@@ -45,43 +100,39 @@ function Card({
   const isLabelledRegion = !isClickable && as !== "div" && Boolean(title);
   const hasHeading = Boolean(title || subtitle || meta);
 
-  const rootClasses = [
-    "card",
-    `card--${variant}`,
-    size === "md" ? "" : `card--${size}`,
-    isClickable ? "card--clickable" : "",
-    disableHover ? "card--no-hover" : "",
-    media ? `card--media-${mediaPosition} card--media-${mediaSize}` : "",
-    fullHeight ? "card--full-height" : "",
-    selected ? "card--selected" : "",
-    tone ? `card--tone-${tone}` : "",
-    width === "narrow" ? "card--narrow" : "",
+  const rootClasses = getRootClasses({
+    variant,
+    size,
+    isClickable,
+    disableHover,
+    media,
+    mediaPosition,
+    mediaSize,
+    fullHeight,
+    selected,
+    tone,
+    width,
     className,
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  const footerClasses = [
-    "card__footer",
-    `card__footer--${footerAlign}`,
-    footerDivider ? "" : "card__footer--plain",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  });
+  const footerClasses = getFooterClasses({ footerAlign, footerDivider });
+  const headerClasses = actions
+    ? "card__header card__header--with-actions"
+    : "card__header";
+  const mediaClasses = mediaOverlay
+    ? "card__media card__media--overlay"
+    : "card__media";
 
   const content = (
     <>
       {(icon || hasHeading || actions) && (
-        <div
-          className={`card__header${actions ? " card__header--with-actions" : ""}`}
-        >
+        <div className={headerClasses}>
           {icon && <span className="card__icon">{icon}</span>}
           {hasHeading && (
             <div className="card__heading">
               {title && (
                 <Heading
                   id={titleId}
-                  className={`card__title${titleLines ? ` card__title--lines-${titleLines}` : ""}`}
+                  className={getLinesClasses("card__title", titleLines)}
                   title={titleLines ? title : undefined}
                 >
                   {title}
@@ -96,11 +147,7 @@ function Card({
       )}
 
       {text && (
-        <p
-          className={`card__text${textLines ? ` card__text--lines-${textLines}` : ""}`}
-        >
-          {text}
-        </p>
+        <p className={getLinesClasses("card__text", textLines)}>{text}</p>
       )}
 
       {list && list.length > 0 && (
@@ -137,11 +184,7 @@ function Card({
     >
       {media ? (
         <>
-          <div
-            className={`card__media${mediaOverlay ? " card__media--overlay" : ""}`}
-          >
-            {media}
-          </div>
+          <div className={mediaClasses}>{media}</div>
           <div className="card__content">{content}</div>
         </>
       ) : (

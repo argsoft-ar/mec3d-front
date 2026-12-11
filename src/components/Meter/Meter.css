@@ -6,21 +6,46 @@
   gap: var(--space-1);
 }
 
+/*
+ * Pista: <meter> nativo sin apariencia del sistema. El relleno lo pinta el navegador
+ * según `value` y se estiliza con sus pseudo-elementos (WebKit/Blink y Gecko).
+ * El alto va en una variable: los % no resuelven dentro del shadow tree del <meter>.
+ */
 .meter__track {
-  height: 4px;
+  --meter-track-height: 4px;
+
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--meter-track-height);
+  margin: 0;
+  border: 0;
   background: var(--color-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
-.meter__fill {
-  width: 0;
-  height: 100%;
+.meter__track::-webkit-meter-bar {
+  height: var(--meter-track-height);
+  border: 0;
   border-radius: var(--radius-sm);
-  background-color: var(--meter-color);
+  background: var(--color-border);
+}
+
+.meter__track::-webkit-meter-optimum-value,
+.meter__track::-webkit-meter-suboptimum-value,
+.meter__track::-webkit-meter-even-less-good-value {
+  height: var(--meter-track-height);
+  border-radius: var(--radius-sm);
+  background: var(--meter-color);
   transition:
     width var(--transition-base),
     background-color var(--transition-base);
+}
+
+.meter__track::-moz-meter-bar {
+  border-radius: var(--radius-sm);
+  background: var(--meter-color);
 }
 
 .meter__label {
@@ -46,25 +71,10 @@
   --meter-color: var(--color-info);
 }
 
-/* Relleno */
-.meter--w-25 .meter__fill {
-  width: 25%;
-}
-
-.meter--w-50 .meter__fill {
-  width: 50%;
-}
-
-.meter--w-75 .meter__fill {
-  width: 75%;
-}
-
-.meter--w-100 .meter__fill {
-  width: 100%;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .meter__fill {
+  .meter__track::-webkit-meter-optimum-value,
+  .meter__track::-webkit-meter-suboptimum-value,
+  .meter__track::-webkit-meter-even-less-good-value {
     transition: none;
   }
 }

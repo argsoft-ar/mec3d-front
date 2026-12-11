@@ -64,45 +64,28 @@ export interface PurchaseCardModel {
 }
 
 /**
- * Reglas de negocio de "Mis compras": qué etiquetas y qué acciones corresponden
- * según tipo de compra, estado de pago y etapa de la entrega.
+ * Flags derivados (tipo, pago y entrega) que deciden qué acciones ofrece la card.
  */
-export function buildPurchaseCardModel(
-  item: MisComprasItem,
+interface PurchaseActionFlags {
+  tipo: MisComprasItem["tipo"];
+  deliveryStage: PurchaseDeliveryStage;
+  pagada: boolean;
+  pendientePago: boolean;
+  finalizada: boolean;
+  tratoCerrado: boolean;
+  puedeCancelar: boolean;
+  puedeEliminar: boolean;
+  puedeEntregar: boolean;
+}
+
+/** Acciones de obtención del diseño: descargar, fabricar y pagar. */
+function buildAdquisicionActions(
+  flags: PurchaseActionFlags,
   busy: PurchaseCardBusy,
   handlers: PurchaseCardHandlers,
-): PurchaseCardModel {
-  const { tipo, estado: estadoCompra } = item;
-  const deliveryStage = deliveryStageFor(item);
-  const estado = estadoCompraVisual(estadoCompra);
-  const pagada = compraPagada(estadoCompra);
-  const pendientePago = estadoCompra === "pendiente_pago";
-  const tratoCerrado = deliveryStage === "trato_cerrado";
-  const puedeEntregar =
-    pagada && (tratoCerrado || deliveryStage === "confirmada");
-  const puedeCancelar =
-    pendientePago &&
-    deliveryStage !== "confirmada" &&
-    deliveryStage !== "completado" &&
-    deliveryStage !== "en_disputa";
-  // Reembolsada/cancelada: sin acciones posibles; solo se puede ocultar si no hay fabricación en curso.
-  const finalizada = compraFinalizada(estadoCompra);
-  const fabricacionActiva =
-    tratoCerrado ||
-    deliveryStage === "confirmada" ||
-    deliveryStage === "en_disputa";
-  const puedeEliminar = finalizada && !fabricacionActiva;
-
-  const tags: TagListItem[] = [
-    ...parseFormatTags(item.diseno.formato ?? "").map((tag) => ({
-      label: tag,
-      key: `formato-${tag}`,
-      appearance: "outline" as const,
-    })),
-    ...(item.material ? [{ label: item.material, key: "material" }] : []),
-    { label: estado.label, variant: estado.variant, key: "estado" },
-  ];
-
+): ButtonGroupItem[] {
+  const { tipo, deliveryStage, pagada, pendientePago, finalizada, tratoCerrado } =
+    flags;
   const actions: ButtonGroupItem[] = [];
   if (tipo === "descarga" && !finalizada)
     actions.push({
@@ -139,6 +122,18 @@ export function buildPurchaseCardModel(
       icon: <Hammer {...ICON} />,
       onClick: handlers.onSolicitarFabricacion,
     });
+  return actions;
+}
+
+/** Acciones de gestión de la compra y de la entrega: cancelar, eliminar, entrega y disputa. */
+function buildGestionActions(
+  flags: PurchaseActionFlags,
+  busy: PurchaseCardBusy,
+  handlers: PurchaseCardHandlers,
+): ButtonGroupItem[] {
+  const { pagada, tratoCerrado, puedeCancelar, puedeEliminar, puedeEntregar } =
+    flags;
+  const actions: ButtonGroupItem[] = [];
   if (puedeCancelar)
     actions.push({
       key: "cancelar",
@@ -181,15 +176,78 @@ export function buildPurchaseCardModel(
       icon: <ShieldAlert {...ICON} />,
       onClick: handlers.onAbrirDisputa,
     });
+  return actions;
+}
 
-  let deliveryStatus: PurchaseCardModel["deliveryStatus"] = null;
+/** Estado de entrega a mostrar junto a las acciones (o `null`). */
+function deliveryStatusFor(
+  deliveryStage: PurchaseDeliveryStage,
+): PurchaseCardModel["deliveryStatus"] {
   if (deliveryStage === "completado")
-    deliveryStatus = { label: "Entrega confirmada", variant: "success" };
-  else if (deliveryStage === "confirmada")
-    deliveryStatus = {
+    return { label: "Entrega confirmada", variant: "success" };
+  if (deliveryStage === "confirmada")
+    return {
       label: "Esperando validación del fabricante",
       variant: "warning",
     };
+  return null;
+}
+
+/**
+ * Reglas de negocio de "Mis compras": qué etiquetas y qué acciones corresponden
+ * según tipo de compra, estado de pago y etapa de la entrega.
+ */
+export function buildPurchaseCardModel(
+  item: MisComprasItem,
+  busy: PurchaseCardBusy,
+  handlers: PurchaseCardHandlers,
+): PurchaseCardModel {
+  const { tipo, estado: estadoCompra } = item;
+  const deliveryStage = deliveryStageFor(item);
+  const estado = estadoCompraVisual(estadoCompra);
+  const pagada = compraPagada(estadoCompra);
+  const pendientePago = estadoCompra === "pendiente_pago";
+  const tratoCerrado = deliveryStage === "trato_cerrado";
+  const puedeEntregar =
+    pagada && (tratoCerrado || deliveryStage === "confirmada");
+  const puedeCancelar =
+    pendientePago &&
+    deliveryStage !== "confirmada" &&
+    deliveryStage !== "completado" &&
+    deliveryStage !== "en_disputa";
+  // Reembolsada/cancelada: sin acciones posibles; solo se puede ocultar si no hay fabricación en curso.
+  const finalizada = compraFinalizada(estadoCompra);
+  const fabricacionActiva =
+    tratoCerrado ||
+    deliveryStage === "confirmada" ||
+    deliveryStage === "en_disputa";
+  const puedeEliminar = finalizada && !fabricacionActiva;
+
+  const tags: TagListItem[] = [
+    ...parseFormatTags(item.diseno.formato ?? "").map((tag) => ({
+      label: tag,
+      key: `formato-${tag}`,
+      appearance: "outline" as const,
+    })),
+    ...(item.material ? [{ label: item.material, key: "material" }] : []),
+    { label: estado.label, variant: estado.variant, key: "estado" },
+  ];
+
+  const flags: PurchaseActionFlags = {
+    tipo,
+    deliveryStage,
+    pagada,
+    pendientePago,
+    finalizada,
+    tratoCerrado,
+    puedeCancelar,
+    puedeEliminar,
+    puedeEntregar,
+  };
+  const actions: ButtonGroupItem[] = [
+    ...buildAdquisicionActions(flags, busy, handlers),
+    ...buildGestionActions(flags, busy, handlers),
+  ];
 
   return {
     tags,
@@ -198,7 +256,7 @@ export function buildPurchaseCardModel(
         ? "Precio a acordar"
         : formatPrice(item.precioPagado),
     actions,
-    deliveryStatus,
+    deliveryStatus: deliveryStatusFor(deliveryStage),
     enDisputa: deliveryStage === "en_disputa",
   };
 }

@@ -85,3 +85,25 @@ export interface CardProps {
   /** Ancho máximo: `narrow` limita a 640px (mensajes/resultados). Default: "auto". */
   width?: "auto" | "narrow";
 }
+
+/** Props (con defaults ya aplicados) que determinan las clases de la raíz de la card. */
+export type CardRootClassOptions = Pick<
+  CardProps,
+  | "variant"
+  | "size"
+  | "disableHover"
+  | "media"
+  | "mediaPosition"
+  | "mediaSize"
+  | "fullHeight"
+  | "selected"
+  | "tone"
+  | "width"
+  | "className"
+> & { isClickable: boolean };
+
+/** Props (con defaults ya aplicados) que determinan las clases del pie. */
+export type CardFooterClassOptions = Pick<
+  CardProps,
+  "footerAlign" | "footerDivider"
+>;

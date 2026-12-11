@@ -43,6 +43,35 @@ export interface SolicitudCardModel {
   actions: ButtonGroupItem[];
 }
 
+/** Avisos de la orden: disputa abierta, reembolso al cancelar y pago pendiente. */
+function buildSolicitudNotes(
+  orden: OrdenFabricacionListItem,
+  puedeCancelar: boolean,
+  pagada: boolean,
+  esperandoPago: boolean,
+): SolicitudCardNote[] {
+  const notes: SolicitudCardNote[] = [];
+  if (orden.estado === "en_disputa")
+    notes.push({
+      key: "disputa",
+      variant: "danger",
+      text: `El comprador abrió una disputa. ${AVISO_EN_DISPUTA}`,
+    });
+  if (puedeCancelar && pagada)
+    notes.push({
+      key: "reembolso",
+      variant: "warning",
+      text: "El comprador ya pagó: si cancelás, se le reembolsa el pago.",
+    });
+  if (esperandoPago)
+    notes.push({
+      key: "esperando-pago",
+      variant: "warning",
+      text: "Esperando el pago del comprador. Vas a poder descargar el diseño y confirmar la entrega cuando se acredite.",
+    });
+  return notes;
+}
+
 /**
  * Reglas de negocio de una solicitud de fabricación (vista del fabricante): avisos,
  * datos y acciones habilitadas según estado de la orden y pago del comprador.
@@ -69,25 +98,7 @@ export function buildSolicitudCardModel(
     orden.estado === "en_negociacion" ||
     orden.estado === "trato_cerrado";
 
-  const notes: SolicitudCardNote[] = [];
-  if (orden.estado === "en_disputa")
-    notes.push({
-      key: "disputa",
-      variant: "danger",
-      text: `El comprador abrió una disputa. ${AVISO_EN_DISPUTA}`,
-    });
-  if (puedeCancelar && pagada)
-    notes.push({
-      key: "reembolso",
-      variant: "warning",
-      text: "El comprador ya pagó: si cancelás, se le reembolsa el pago.",
-    });
-  if (esperandoPago)
-    notes.push({
-      key: "esperando-pago",
-      variant: "warning",
-      text: "Esperando el pago del comprador. Vas a poder descargar el diseño y confirmar la entrega cuando se acredite.",
-    });
+  const notes = buildSolicitudNotes(orden, puedeCancelar, pagada, esperandoPago);
 
   const rows: KeyValueItem[] = [];
   if (orden.estado === "trato_cerrado" && estadoCompra)

@@ -2,6 +2,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* Reset de <fieldset> (raíz cuando hay `ariaLabel`). */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .button-group--gap-sm {

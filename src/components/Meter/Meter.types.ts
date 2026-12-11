@@ -1,7 +1,7 @@
 /** Color semántico del relleno (y de la etiqueta). */
 export type MeterTone = "danger" | "warning" | "success" | "info";
 
-/** Porcentaje de relleno, en pasos de 25 (se aplica por clase, sin estilos en línea). */
+/** Porcentaje de relleno, en pasos de 25 (valor del `<meter>` nativo, sin estilos en línea). */
 export type MeterValue = 0 | 25 | 50 | 75 | 100;
 
 export interface MeterProps {

@@ -26,17 +26,16 @@ function ButtonGroup({
     .filter(Boolean)
     .join(" ");
 
+  // Con nombre accesible el grupo es un <fieldset> nativo (rol "group"); sin nombre, contenedor neutro.
+  const Root = ariaLabel ? "fieldset" : "div";
+
   return (
-    <div
-      className={classes}
-      role={ariaLabel ? "group" : undefined}
-      aria-label={ariaLabel}
-    >
+    <Root className={classes} aria-label={ariaLabel}>
       {items?.map(({ key, ...buttonProps }) => (
         <Button key={key} {...buttonProps} />
       ))}
       {children}
-    </div>
+    </Root>
   );
 }
 

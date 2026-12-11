@@ -23,10 +23,13 @@ function Form({
   layout = "grid",
   className = "",
 }: Readonly<FormProps>) {
+  const layoutClass =
+    layout === "inline" ? "form--inline" : `form--cols-${columns}`;
+
   return (
     <form
       id={id}
-      className={`form ${layout === "inline" ? "form--inline" : `form--cols-${columns}`} ${className}`.trim()}
+      className={`form ${layoutClass} ${className}`.trim()}
       onSubmit={onSubmit}
       noValidate
     >

@@ -22,28 +22,26 @@ function StatusIndicator({
   const Icon = ICONS[status];
   const classes =
     `status-indicator status-indicator--${status} ${className}`.trim();
-  const icon = (
-    <Icon
-      size={iconSize}
-      className={status === "loading" ? "status-indicator__spinner" : undefined}
-      aria-hidden="true"
-    />
-  );
-
   if (status === "loading") {
     return (
       <output className={classes} aria-label={label}>
-        {icon}
+        <Icon
+          size={iconSize}
+          className="status-indicator__spinner"
+          aria-hidden="true"
+        />
       </output>
     );
   }
+  // El <svg> del ícono es la imagen nativa: con `label` lleva el nombre accesible;
+  // sin `label` es decorativo.
   return (
-    <span
-      className={classes}
-      role={label ? "img" : undefined}
-      aria-label={label}
-    >
-      {icon}
+    <span className={classes}>
+      <Icon
+        size={iconSize}
+        aria-label={label}
+        aria-hidden={label ? undefined : "true"}
+      />
     </span>
   );
 }
